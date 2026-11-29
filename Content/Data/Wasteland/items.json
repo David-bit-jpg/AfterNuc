@@ -1,0 +1,27 @@
+{
+  "Entries": [
+    { "Id": "scrap",        "Name": "废金属",       "Category": "material", "Desc": "拆下来的铁皮、螺栓。修补车体、做零件都要用。" },
+    { "Id": "electronics",  "Name": "电子元件",     "Category": "material", "Desc": "电路板、继电器，从车和电器里拆。" },
+    { "Id": "cloth",        "Name": "布料",         "Category": "material", "Desc": "衣服、窗帘。做防护服、绷带。" },
+    { "Id": "rubber",       "Name": "橡胶",         "Category": "material", "Desc": "轮胎、密封圈。防护服和车体密封要用。" },
+    { "Id": "pipe",         "Name": "管材",         "Category": "material", "Desc": "水管、排气管。发动机和空气净化器的骨架。" },
+    { "Id": "chemicals",    "Name": "化学品",       "Category": "material", "Desc": "清洁剂、药剂原料。做滤芯和抗辐射药。" },
+    { "Id": "fuel",         "Name": "燃料罐",       "Category": "material", "Desc": "一罐汽油。在驾驶台给车加油（+40）。" },
+    { "Id": "canned_food",  "Name": "罐头",         "Category": "food",     "Use": "hunger:40", "Desc": "核爆前的肉罐头，还能吃。" },
+    { "Id": "water",        "Name": "净水",         "Category": "water",    "Use": "thirst:45", "Desc": "密封瓶装水。外面的水都带辐射。" },
+    { "Id": "dirty_water",  "Name": "污水",         "Category": "water",    "Use": "thirst:30,dose:40", "Desc": "能解渴，但会吸收辐射剂量。" },
+    { "Id": "bandage",      "Name": "绷带",         "Category": "medical",  "Use": "health:15", "Desc": "止血。" },
+    { "Id": "medkit",       "Name": "急救包",       "Category": "medical",  "Use": "health:45", "Desc": "回复大量生命。" },
+    { "Id": "radaway",      "Name": "抗辐射药",     "Category": "medical",  "Use": "dose:-200", "Desc": "排出体内累积的辐射剂量。" },
+    { "Id": "filter",       "Name": "防护服滤芯",   "Category": "suit",     "Use": "filter:100", "Desc": "按 F 给防护服换上新滤芯。" },
+    { "Id": "hazmat_suit",  "Name": "防辐射服",     "Category": "suit",     "Use": "equip_suit", "Desc": "穿上后外界辐射大部分被挡住，但会消耗滤芯。按 G 穿脱。" },
+    { "Id": "mutant_tissue","Name": "变异组织",     "Category": "artifact", "Desc": "怪物身上割下来的，还在微微发光。研究魔法的材料。" },
+    { "Id": "aether_shard", "Name": "以太碎片",     "Category": "artifact", "Desc": "爆心附近结晶出来的发光矿物。旧世界的物理学解释不了它。" },
+    { "Id": "data_disk",    "Name": "数据盘",       "Category": "artifact", "Desc": "旧政府的加密存储盘。研究终端能读出科技资料。" },
+    { "Id": "hull_plating", "Name": "车体装甲板",   "Category": "part", "Desc": "安装到车上：车厢变成密封舱，能挡辐射。" },
+    { "Id": "engine_kit",   "Name": "发动机组件",   "Category": "part", "Desc": "安装到车上：车可以开动（需要燃料）。" },
+    { "Id": "scrubber_kit", "Name": "空气净化器",   "Category": "part", "Desc": "安装到车上：持续清除舱内的辐射污染。" },
+    { "Id": "storage_kit",  "Name": "储物柜",       "Category": "part", "Desc": "安装到车上：车上的储物空间。" },
+    { "Id": "bunk_kit",     "Name": "车载床铺",     "Category": "part", "Desc": "安装到车上：可以在车里休息回血。" }
+  ]
+}

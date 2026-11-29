@@ -1,0 +1,18 @@
+{
+  "Entries": [
+    { "Id": "field_medicine", "Name": "野战医学", "Branch": "tech", "Effect": "unlock_recipe",
+      "Desc": "解锁配方：急救包。", "Cost": [ { "Item": "data_disk", "Count": 1 } ] },
+    { "Id": "suit_mk2", "Name": "改良滤芯", "Branch": "tech", "Effect": "suit_mk2",
+      "Desc": "防护服滤芯消耗减半。", "Cost": [ { "Item": "data_disk", "Count": 1 }, { "Item": "chemicals", "Count": 2 } ] },
+    { "Id": "fusion_welder", "Name": "聚变焊枪", "Branch": "tech", "Effect": "fusion_welder", "Requires": [ "suit_mk2" ],
+      "Desc": "修补车体破口快三倍，而且不消耗废金属。", "Cost": [ { "Item": "data_disk", "Count": 2 }, { "Item": "electronics", "Count": 3 } ] },
+    { "Id": "scrubber_mk2", "Name": "离子净化", "Branch": "tech", "Effect": "scrubber_mk2", "Requires": [ "fusion_welder" ],
+      "Desc": "车载空气净化器效率翻倍。", "Cost": [ { "Item": "data_disk", "Count": 2 }, { "Item": "aether_shard", "Count": 1 } ] },
+    { "Id": "radsense", "Name": "辐射感知", "Branch": "magic", "Effect": "radsense",
+      "Desc": "以太让你能'看见'辐射：屏幕上显示最近的辐射源方向和强度。", "Cost": [ { "Item": "mutant_tissue", "Count": 2 } ] },
+    { "Id": "ward", "Name": "以太护盾", "Branch": "magic", "Effect": "ward", "Requires": [ "radsense" ],
+      "Desc": "按 Q：25 秒内受到的辐射减少 80%。消耗以太能量（会慢慢恢复）。", "Cost": [ { "Item": "aether_shard", "Count": 1 }, { "Item": "mutant_tissue", "Count": 2 } ] },
+    { "Id": "rune_plating", "Name": "符文镀层", "Branch": "magic", "Effect": "rune_plating", "Requires": [ "ward" ],
+      "Desc": "在车体刻上以太符文：怪物撞出破口的几率减半。", "Cost": [ { "Item": "aether_shard", "Count": 2 }, { "Item": "scrap", "Count": 4 } ] }
+  ]
+}

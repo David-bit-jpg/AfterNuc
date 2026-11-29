@@ -1,0 +1,9 @@
+{
+  "Entries": [
+    { "Id": "hull",     "Name": "车体装甲板", "Item": "hull_plating", "Desc": "装上墙和顶，车厢变成密封舱。没有它车厢是敞开的，挡不住辐射。" },
+    { "Id": "engine",   "Name": "发动机",     "Item": "engine_kit",   "Desc": "让车能开。每开一段路消耗燃料。" },
+    { "Id": "scrubber", "Name": "空气净化器", "Item": "scrubber_kit", "Desc": "持续清除舱内污染。没有它，破口漏进来的辐射只能慢慢散。" },
+    { "Id": "storage",  "Name": "储物柜",     "Item": "storage_kit",  "Desc": "车上的储物空间。" },
+    { "Id": "bed",      "Name": "车载床铺",   "Item": "bunk_kit",     "Desc": "在车里休息，慢慢回血。" }
+  ]
+}

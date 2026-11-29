@@ -1,0 +1,25 @@
+# Unreal Engine: generated, per-machine or rebuildable
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.pdb
+
+# Local logs
+*.log
+
+# Python caches
+__pycache__/
+*.pyc

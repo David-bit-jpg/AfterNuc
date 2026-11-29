@@ -1,0 +1,15 @@
+{
+  "Entries": [
+    { "Id": "craft_filter",   "Name": "防护服滤芯", "Station": "workbench", "Inputs": [ { "Item": "cloth", "Count": 1 }, { "Item": "chemicals", "Count": 1 } ], "Outputs": [ { "Item": "filter", "Count": 2 } ] },
+    { "Id": "craft_suit",     "Name": "防辐射服",   "Station": "workbench", "Inputs": [ { "Item": "cloth", "Count": 4 }, { "Item": "rubber", "Count": 3 } ], "Outputs": [ { "Item": "hazmat_suit", "Count": 1 } ] },
+    { "Id": "craft_bandage",  "Name": "绷带",       "Station": "workbench", "Inputs": [ { "Item": "cloth", "Count": 1 } ], "Outputs": [ { "Item": "bandage", "Count": 2 } ] },
+    { "Id": "craft_radaway",  "Name": "抗辐射药",   "Station": "workbench", "Inputs": [ { "Item": "chemicals", "Count": 2 }, { "Item": "water", "Count": 1 } ], "Outputs": [ { "Item": "radaway", "Count": 1 } ] },
+    { "Id": "craft_purify",   "Name": "净化污水",   "Station": "workbench", "Inputs": [ { "Item": "dirty_water", "Count": 2 }, { "Item": "chemicals", "Count": 1 } ], "Outputs": [ { "Item": "water", "Count": 2 } ] },
+    { "Id": "craft_hull",     "Name": "车体装甲板", "Station": "workbench", "Inputs": [ { "Item": "scrap", "Count": 8 }, { "Item": "rubber", "Count": 2 } ], "Outputs": [ { "Item": "hull_plating", "Count": 1 } ] },
+    { "Id": "craft_engine",   "Name": "发动机组件", "Station": "workbench", "Inputs": [ { "Item": "scrap", "Count": 5 }, { "Item": "pipe", "Count": 2 }, { "Item": "electronics", "Count": 3 } ], "Outputs": [ { "Item": "engine_kit", "Count": 1 } ] },
+    { "Id": "craft_scrubber", "Name": "空气净化器", "Station": "workbench", "Inputs": [ { "Item": "pipe", "Count": 2 }, { "Item": "electronics", "Count": 2 }, { "Item": "filter", "Count": 2 } ], "Outputs": [ { "Item": "scrubber_kit", "Count": 1 } ] },
+    { "Id": "craft_storage",  "Name": "车载储物柜", "Station": "workbench", "Inputs": [ { "Item": "scrap", "Count": 3 } ], "Outputs": [ { "Item": "storage_kit", "Count": 1 } ] },
+    { "Id": "craft_bunk",     "Name": "车载床铺",   "Station": "workbench", "Inputs": [ { "Item": "scrap", "Count": 2 }, { "Item": "cloth", "Count": 3 } ], "Outputs": [ { "Item": "bunk_kit", "Count": 1 } ] },
+    { "Id": "craft_medkit",   "Name": "急救包",     "Station": "workbench", "Inputs": [ { "Item": "bandage", "Count": 2 }, { "Item": "chemicals", "Count": 1 } ], "Outputs": [ { "Item": "medkit", "Count": 1 } ], "RequiresTech": "field_medicine" }
+  ]
+}

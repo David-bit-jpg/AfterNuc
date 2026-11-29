@@ -1,0 +1,29 @@
+{
+  "Entries": [
+    { "Match": "prop_fridge",    "Verb": "翻冰箱",   "Entries": [ { "Item": "canned_food", "Min": 1, "Max": 2, "Chance": 0.7 }, { "Item": "water", "Min": 1, "Max": 2, "Chance": 0.6 }, { "Item": "dirty_water", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_counter",   "Verb": "翻橱柜",   "Entries": [ { "Item": "canned_food", "Min": 1, "Max": 1, "Chance": 0.5 }, { "Item": "chemicals", "Min": 1, "Max": 1, "Chance": 0.4 } ] },
+    { "Match": "prop_sink",      "Verb": "翻水槽柜", "Entries": [ { "Item": "chemicals", "Min": 1, "Max": 2, "Chance": 0.6 }, { "Item": "pipe", "Min": 1, "Max": 1, "Chance": 0.4 } ] },
+    { "Match": "prop_drawers",   "Verb": "翻衣柜",   "Entries": [ { "Item": "cloth", "Min": 1, "Max": 3, "Chance": 0.9 }, { "Item": "bandage", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_nightstand","Verb": "翻抽屉",   "Entries": [ { "Item": "bandage", "Min": 1, "Max": 1, "Chance": 0.4 }, { "Item": "radaway", "Min": 1, "Max": 1, "Chance": 0.15 } ] },
+    { "Match": "prop_bookshelf", "Verb": "翻书架",   "Entries": [ { "Item": "data_disk", "Min": 1, "Max": 1, "Chance": 0.12 }, { "Item": "cloth", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_deskpc",    "Verb": "拆电脑",   "Entries": [ { "Item": "electronics", "Min": 1, "Max": 3, "Chance": 0.9 }, { "Item": "data_disk", "Min": 1, "Max": 1, "Chance": 0.2 } ] },
+    { "Match": "prop_tvunit",    "Verb": "拆电视",   "Entries": [ { "Item": "electronics", "Min": 1, "Max": 2, "Chance": 0.8 } ] },
+    { "Match": "prop_washer",    "Verb": "拆洗衣机", "Entries": [ { "Item": "scrap", "Min": 1, "Max": 3, "Chance": 0.9 }, { "Item": "rubber", "Min": 1, "Max": 1, "Chance": 0.6 }, { "Item": "pipe", "Min": 1, "Max": 1, "Chance": 0.5 } ] },
+    { "Match": "prop_dryer",     "Verb": "拆烘干机", "Entries": [ { "Item": "scrap", "Min": 1, "Max": 2, "Chance": 0.9 }, { "Item": "electronics", "Min": 1, "Max": 1, "Chance": 0.5 } ] },
+    { "Match": "prop_bathtub",   "Verb": "看看浴缸", "Entries": [ { "Item": "dirty_water", "Min": 1, "Max": 2, "Chance": 0.7 } ] },
+    { "Match": "prop_toilet",    "Verb": "看看水箱", "Entries": [ { "Item": "dirty_water", "Min": 1, "Max": 1, "Chance": 0.8 } ] },
+    { "Match": "car_",           "Verb": "拆车",     "Entries": [ { "Item": "scrap", "Min": 2, "Max": 5, "Chance": 1.0 }, { "Item": "rubber", "Min": 1, "Max": 2, "Chance": 0.8 }, { "Item": "fuel", "Min": 1, "Max": 1, "Chance": 0.45 }, { "Item": "electronics", "Min": 1, "Max": 2, "Chance": 0.5 }, { "Item": "pipe", "Min": 1, "Max": 1, "Chance": 0.5 } ] },
+    { "Match": "prop_coveredcar","Verb": "掀开车罩", "Entries": [ { "Item": "scrap", "Min": 2, "Max": 4, "Chance": 1.0 }, { "Item": "fuel", "Min": 1, "Max": 2, "Chance": 0.6 }, { "Item": "rubber", "Min": 1, "Max": 2, "Chance": 0.8 } ] },
+    { "Match": "prop_utilitybox","Verb": "撬开电箱", "Entries": [ { "Item": "electronics", "Min": 2, "Max": 3, "Chance": 0.9 } ] },
+    { "Match": "prop_crate",     "Verb": "撬开木箱", "Entries": [ { "Item": "scrap", "Min": 1, "Max": 3, "Chance": 0.8 }, { "Item": "canned_food", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_box",       "Verb": "翻纸箱",   "Entries": [ { "Item": "cloth", "Min": 1, "Max": 2, "Chance": 0.5 }, { "Item": "canned_food", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_barrel",    "Verb": "看看油桶", "Entries": [ { "Item": "fuel", "Min": 1, "Max": 1, "Chance": 0.35 }, { "Item": "chemicals", "Min": 1, "Max": 1, "Chance": 0.4 } ] },
+    { "Match": "prop_trashcan",  "Verb": "翻垃圾桶", "Entries": [ { "Item": "scrap", "Min": 1, "Max": 1, "Chance": 0.5 }, { "Item": "cloth", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_shelf",     "Verb": "扫货架",   "Entries": [ { "Item": "canned_food", "Min": 1, "Max": 3, "Chance": 0.8 }, { "Item": "chemicals", "Min": 1, "Max": 1, "Chance": 0.3 }, { "Item": "bandage", "Min": 1, "Max": 1, "Chance": 0.3 } ] },
+    { "Match": "prop_cooler",    "Verb": "开冷柜",   "Entries": [ { "Item": "water", "Min": 1, "Max": 3, "Chance": 0.8 } ] },
+    { "Match": "prop_checkout",  "Verb": "翻收银台", "Entries": [ { "Item": "electronics", "Min": 1, "Max": 1, "Chance": 0.6 }, { "Item": "radaway", "Min": 1, "Max": 1, "Chance": 0.2 } ] },
+    { "Match": "prop_gaspump",   "Verb": "抽油",     "Entries": [ { "Item": "fuel", "Min": 1, "Max": 2, "Chance": 0.8 } ] },
+    { "Match": "prop_dumpster",  "Verb": "翻垃圾箱", "Entries": [ { "Item": "scrap", "Min": 1, "Max": 3, "Chance": 0.8 }, { "Item": "rubber", "Min": 1, "Max": 1, "Chance": 0.4 } ] },
+    { "Match": "prop_radbarrel", "Verb": "取样",     "Entries": [ { "Item": "chemicals", "Min": 1, "Max": 2, "Chance": 1.0 } ] }
+  ]
+}

@@ -1,0 +1,184 @@
+GIMP Palette
+Name: PixelTown
+Columns: 5
+#
+ 34   8  10	brick_0
+ 94  28  25	brick_1
+150  62  46	brick_2
+192  77  74	brick_3
+205 130 139	brick_4
+ 75  63  55	mortar_0
+117 106  95	mortar_1
+152 148 140	mortar_2
+183 183 182	mortar_3
+219 219 219	mortar_4
+172 141 114	siding_0
+190 177 157	siding_1
+212 208 196	siding_2
+234 232 229	siding_3
+248 247 247	siding_4
+143  87  60	plaster_0
+179 134  96	plaster_1
+198 178 148	plaster_2
+218 205 193	plaster_3
+241 237 234	plaster_4
+150 128 109	paint_0
+173 164 151	paint_1
+198 196 190	paint_2
+224 223 223	paint_3
+247 247 247	paint_4
+ 33  14  10	woodfloor_0
+ 89  48  30	woodfloor_1
+142  92  54	woodfloor_2
+182 113  84	woodfloor_3
+198 147 138	woodfloor_4
+182 121  83	tilecream_0
+196 166 132	tilecream_1
+214 202 178	tilecream_2
+233 225 217	tilecream_3
+249 247 246	tilecream_4
+ 38  32  28	grout_0
+ 82  75  67	grout_1
+122 118 110	grout_2
+154 154 154	grout_3
+191 191 191	grout_4
+155 173 188	bathwhite_0
+190 200 207	bathwhite_1
+222 226 228	bathwhite_2
+247 247 248	bathwhite_3
+247 247 247	bathwhite_4
+ 44  82 124	bathblue_0
+ 70 125 174	bathblue_1
+124 166 196	bathblue_2
+175 195 214	bathblue_3
+222 228 236	bathblue_4
+ 26   9  10	carpet_0
+ 79  31  30	carpet_1
+128  64  56	carpet_2
+169  83  85	carpet_3
+188 132 141	carpet_4
+ 61  57  48	concrete_0
+103 101  90	concrete_1
+140 140 136	concrete_2
+176 176 176	concrete_3
+214 214 214	concrete_4
+ 10  30  10	grass_0
+ 41  84  32	grass_1
+ 84 134  58	grass_2
+129 174  88	grass_3
+171 192 139	grass_4
+ 26  14  10	dirt_0
+ 77  49  34	dirt_1
+124  92  62	dirt_2
+163 116  91	dirt_3
+183 149 140	dirt_4
+  7   7   9	asphalt_0
+ 34  36  41	asphalt_1
+ 68  70  74	asphalt_2
+102 102 102	asphalt_3
+133 133 133	asphalt_4
+106  91  79	sidewalk_0
+141 132 117	sidewalk_1
+170 168 162	sidewalk_2
+200 200 200	sidewalk_3
+233 233 233	sidewalk_4
+ 11  11  15	shingle_0
+ 43  45  54	shingle_1
+ 80  82  90	shingle_2
+117 117 119	shingle_3
+151 151 151	shingle_4
+ 58  16  12	clay_0
+124  49  30	clay_1
+186  96  52	clay_2
+207 126 107	clay_3
+223 171 168	clay_4
+ 79  41  28	wood_0
+136  87  54	wood_1
+182 140  92	wood_2
+202 170 149	wood_3
+225 208 201	wood_4
+ 88  98 113	metal_0
+127 135 145	metal_1
+170 172 174	metal_2
+205 205 205	metal_3
+237 237 237	metal_4
+ 57  68  87	steel_0
+ 94 108 129	steel_1
+140 150 162	steel_2
+183 186 191	steel_3
+223 223 223	steel_4
+130  89  65	fabric_0
+168 134  99	fabric_1
+190 176 150	fabric_2
+213 203 193	fabric_3
+238 235 233	fabric_4
+ 12   5   4	leather_0
+ 64  34  22	leather_1
+112  72  44	leather_2
+152  91  67	leather_3
+180 114 104	leather_4
+ 10  16  29	denim_0
+ 33  49  82	denim_1
+ 60  86 132	denim_2
+ 90 113 171	denim_3
+141 150 190	denim_4
+  5  15   6	foliage_0
+ 27  66  25	foliage_1
+ 62 114  48	foliage_2
+101 154  73	foliage_3
+144 179 112	foliage_4
+ 11   6   4	bark_0
+ 54  35  25	bark_1
+ 98  72  50	bark_2
+134  95  76	bark_3
+163 120 110	bark_4
+180 158 136	plastic_0
+198 190 174	plastic_1
+220 218 210	plastic_2
+242 241 240	plastic_3
+248 247 247	plastic_4
+ 57  32  23	cardboard_0
+115  78  52	cardboard_1
+168 130  86	cardboard_2
+191 162 142	cardboard_3
+217 201 195	cardboard_4
+  7   7   9	rubber_0
+ 16  16  20	rubber_1
+ 46  46  50	rubber_2
+ 75  75  75	rubber_3
+102 102 102	rubber_4
+  7   7   9	tar_0
+ 19  19  22	tar_1
+ 50  50  52	tar_2
+ 79  79  79	tar_3
+106 106 106	tar_4
+ 40  35  31	gravel_0
+ 84  79  71	gravel_1
+124 122 116	gravel_2
+158 158 158	gravel_3
+197 197 197	gravel_4
+ 25  23   9	drygrass_0
+ 76  77  32	drygrass_1
+112 126  58	drygrass_2
+161 166  86	drygrass_3
+186 182 134	drygrass_4
+199 171 130	flowerw_0
+213 203 171	flowerw_1
+230 228 210	flowerw_2
+248 246 243	flowerw_3
+249 248 246	flowerw_4
+124  69  12	flowery_0
+192 135  24	flowery_1
+226 196  70	flowery_2
+232 201 136	flowery_3
+242 222 199	flowery_4
+  8   7   9	stain_0
+ 11  10  11	stain_1
+ 40  38  40	stain_2
+ 65  65  65	stain_3
+ 91  91  91	stain_4
+ 32  13   6	leaf_0
+ 93  48  21	leaf_1
+150  96  40	leaf_2
+196 113  63	leaf_3
+208 141 120	leaf_4

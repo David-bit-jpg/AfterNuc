@@ -1,0 +1,40 @@
+{
+  "Entries": [
+    {
+      "Id": "directorate", "Name": "残存理事会", "Kind": "government", "StartReputation": 0,
+      "Ideology": "秩序与配给。旧政府的地下指挥系统，相信只有集中管理才能活下去。",
+      "Description": "核爆时躲进深层掩体的官员和军队后裔。掌握着旧世界的数据和武器库，用配给券控制幸存者聚落。对外人公事公办，对违抗者毫不留情。主角的地堡就是他们当年的'第 7 号备用掩体'。",
+      "Allies": [ "vanguard" ], "Enemies": [ "ledger", "hollow" ]
+    },
+    {
+      "Id": "vanguard", "Name": "新曙光先锋党", "Kind": "party", "StartReputation": 0,
+      "Ideology": "重建与选举。要在废土上恢复议会和法律，但内部派系斗争不断。",
+      "Description": "由学者、工程师和前公务员组成的政党，在几个聚落里搞选举、办学校。理念最温和，执行力最差。拉拢主角去支持他们的候选人，也需要有人去危险区取回旧世界的技术。",
+      "Allies": [ "directorate" ], "Enemies": [ "church" ]
+    },
+    {
+      "Id": "ledger", "Name": "赤账帮", "Kind": "gang", "StartReputation": -5,
+      "Ideology": "债务就是法律。一切都能交易，包括人。",
+      "Description": "控制着燃料和水的地下黑市。每个欠债的人都被记在那本红色账簿上。他们是废土上最好的商人，也是最坏的债主。车开进他们的地盘要交过路费。",
+      "Allies": [], "Enemies": [ "directorate" ]
+    },
+    {
+      "Id": "church", "Name": "第二太阳教会", "Kind": "church", "StartReputation": 0,
+      "Ideology": "核火是神迹。辐射是洗礼，变异是升华。",
+      "Description": "把核爆当作'第二个太阳的降临'来崇拜的教派。信徒主动走进辐射区朝圣，把变异怪物视为圣兽，杀它们会激怒教会。但他们比谁都懂以太碎片——教会的'神术'其实就是最早的魔法。",
+      "Allies": [], "Enemies": [ "vanguard", "directorate" ]
+    },
+    {
+      "Id": "hollow", "Name": "空心人", "Kind": "hostile", "StartReputation": -50,
+      "Ideology": "无。",
+      "Description": "被深度辐射和以太侵蚀的人类残余，半人半怪。成群游荡在爆心周围，攻击一切发热的东西——包括车。有人说他们曾经是理事会的士兵。",
+      "Allies": [], "Enemies": [ "directorate", "vanguard", "ledger", "church" ]
+    },
+    {
+      "Id": "caravan", "Name": "锈轮商队", "Kind": "traders", "StartReputation": 5,
+      "Ideology": "路在哪里，生意就在哪里。",
+      "Description": "开着改装车在聚落之间跑货的商队联盟，中立、务实。主角想造车，迟早要和他们打交道——他们知道哪里还有发动机零件，也知道哪些路已经被空心人占了。",
+      "Allies": [], "Enemies": []
+    }
+  ]
+}
