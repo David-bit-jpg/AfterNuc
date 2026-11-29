@@ -1,6 +1,10 @@
 #include "OWPixelTown.h"
 #include "IsoSprite/IsoSpriteTypes.h"
 #include "IsoSprite/IsoTileMapComponent.h"
+#include "IsoSprite/IsoVisionComponent.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -156,7 +160,19 @@ void AOWPixelTown::PostBuild()
 		C->SetWorldLocation(CellToWorld(Blds[b].Min.X, Blds[b].Min.Y));
 		C->RegisterComponent();
 		Spawned.Add(C);
+		for (int32 i = 0; i < C->GetNumMaterials(); ++i)   // roofs ignore line of sight, as in the sprite version
+			if (UMaterialInstanceDynamic* D = C->CreateDynamicMaterialInstance(i)) D->SetScalarParameterValue(TEXT("NoVis"), 1.f);
 		Roofs3D.Add({ C, b, false });
+	}
+	// Line of sight (the sprite version's vision), drawn into the fixed textures every pixel material samples.
+	if (GetWorld() && GetWorld()->IsGameWorld())
+	{
+		if (!Vision3D) { Vision3D = NewObject<UIsoVisionComponent>(this, TEXT("Vision3D")); Vision3D->RegisterComponent(); }
+		Vision3D->TargetVis = LoadObject<UTextureRenderTarget2D>(nullptr, TEXT("/Game/Pixel3D/Vision/RT_Vis.RT_Vis"));
+		Vision3D->TargetSeen = LoadObject<UTextureRenderTarget2D>(nullptr, TEXT("/Game/Pixel3D/Vision/RT_Seen.RT_Seen"));
+		Vision3D->TargetInterior = LoadObject<UTextureRenderTarget2D>(nullptr, TEXT("/Game/Pixel3D/Vision/RT_Int.RT_Int"));
+		Vision3D->ParamCollection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Pixel3D/Vision/MPC_PixelVision.MPC_PixelVision"));
+		Vision3D->Init(Map);
 	}
 	UE_LOG(LogTemp, Log, TEXT("PixelTown: %d model pools, %d walls, %d roofs"), Pools.Num(), Walls3D.Num(), Roofs3D.Num());
 }
@@ -227,8 +243,9 @@ void AOWPixelTown::BuildRuns3D()
 	}
 }
 
-void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForward, float DeltaTime)
+void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForward, float FacingYaw, float DeltaTime)
 {
+	if (Vision3D) Vision3D->UpdateView(Feet, FacingYaw, DeltaTime);
 	const FIntPoint S = Map->Size;
 	const int32 PX = FMath::FloorToInt(Feet.X / CellCm), PY = FMath::FloorToInt(Feet.Y / CellCm);
 	const int32 PB = (PX >= 0 && PY >= 0 && PX < S.X && PY < S.Y && CellBuilding3D.IsValidIndex(PY * S.X + PX)) ? CellBuilding3D[PY * S.X + PX] : INDEX_NONE;
@@ -244,11 +261,17 @@ void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForwar
 		if (!bHide)
 		{
 			const FBox Box(FVector(B.Min.X * CellCm, B.Min.Y * CellCm, 0.f), FVector(B.Max.X * CellCm, B.Max.Y * CellCm, 600.f));
-			for (const float Z : { 20.f, 170.f })
-			{
-				const FVector Start = Feet + FVector(0, 0, Z), End = Start - Fwd * 5000.f;
-				if (FMath::LineBoxIntersection(Box, Start, End, End - Start)) { bHide = true; break; }
-			}
+			// Covers the player, or any ground within RoofClearRadius around them (ground inside this house excluded).
+			auto Covers = [&](const FVector& From) { const FVector End = From - Fwd * 5000.f; return FMath::LineBoxIntersection(Box, From, End, End - From); };
+			bHide = Covers(Feet + FVector(0, 0, 20.f)) || Covers(Feet + FVector(0, 0, 170.f));
+			for (int32 Ring = 1; Ring <= 3 && !bHide; ++Ring)
+				for (int32 k = 0; k < 8 && !bHide; ++k)
+				{
+					const float A = k * PI / 4.f, Rr = RoofClearRadius * CellCm * Ring / 3.f;
+					const FVector Q = Feet + FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, 5.f);
+					if (Q.X > B.Min.X * CellCm && Q.X < B.Max.X * CellCm && Q.Y > B.Min.Y * CellCm && Q.Y < B.Max.Y * CellCm) continue;
+					bHide = Covers(Q);
+				}
 		}
 		if (bHide != R.bHidden) { R.bHidden = bHide; R.Comp->SetVisibility(!bHide); }
 	}

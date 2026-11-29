@@ -6,6 +6,8 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Kismet/KismetMaterialLibrary.h"
 
 using namespace IsoSprite;
 
@@ -35,6 +37,12 @@ FVector2D UIsoVisionComponent::ToTex(const FVector2D& W) const
 	return FVector2D((W.X - OriginCm.X) / ExtentCm.X * TexSize.X, (W.Y - OriginCm.Y) / ExtentCm.Y * TexSize.Y);
 }
 
+void UIsoVisionComponent::SetParam(FName Name, float Value)
+{
+	if (Map.IsValid()) Map->SetSharedScalar(Name, Value);
+	if (ParamCollection) UKismetMaterialLibrary::SetScalarParameterValue(this, ParamCollection, Name, Value);
+}
+
 void UIsoVisionComponent::PrepareRotate(int32 K)
 {
 	if (!bReady) return;
@@ -53,11 +61,23 @@ void UIsoVisionComponent::Init(UIsoTileMapComponent* InMap)
 	TexSize = FIntPoint(FMath::RoundToInt(ExtentCm.X / CellCm * PixelsPerMeter), FMath::RoundToInt(ExtentCm.Y / CellCm * PixelsPerMeter));
 
 	Raw = UKismetRenderingLibrary::CreateRenderTarget2D(this, TexSize.X, TexSize.Y, RTF_R16f, FLinearColor::Black);
+	auto Fixed = [&](UTextureRenderTarget2D* T, int32 W, int32 H) -> UTextureRenderTarget2D*
+	{
+		if (!T) return nullptr;
+		T->RenderTargetFormat = RTF_R16f;
+		T->ClearColor = FLinearColor::Black;
+		T->ResizeTarget(W, H);
+		UKismetRenderingLibrary::ClearRenderTarget2D(this, T, FLinearColor::Black);
+		return T;
+	};
 	for (int32 i = 0; i < 2; ++i)
 	{
 		Vis[i] = UKismetRenderingLibrary::CreateRenderTarget2D(this, TexSize.X, TexSize.Y, RTF_R16f, FLinearColor::Black);
 		Seen[i] = UKismetRenderingLibrary::CreateRenderTarget2D(this, TexSize.X, TexSize.Y, RTF_R16f, FLinearColor::Black);
 	}
+	// 3D: the textures every pixel material samples are fixed assets ([0] = sampled, [1] = scratch).
+	if (UTextureRenderTarget2D* T = Fixed(TargetVis, TexSize.X, TexSize.Y)) Vis[0] = T;
+	if (UTextureRenderTarget2D* T = Fixed(TargetSeen, TexSize.X, TexSize.Y)) Seen[0] = T;
 
 	// Indoor mask at 2x resolution: building footprints shrunk by 4 cm, so the outer face of an exterior wall
 	// reads as outdoors (always lit from outside) and its inner face as indoors.
@@ -83,6 +103,25 @@ void UIsoVisionComponent::Init(UIsoTileMapComponent* InMap)
 		Interior->GetPlatformData()->Mips[0].BulkData.Unlock();
 		Interior->UpdateResource();
 	}
+	// 3D: the same indoor map drawn into a fixed render target (value = (building index + 1) / 255, nearest filtering).
+	if (UTextureRenderTarget2D* T = Fixed(TargetInterior, IW, IH))
+	{
+		UCanvas* Canvas = nullptr; FVector2D CS; FDrawToRenderTargetContext Ctx;
+		UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, Canvas, CS, Ctx);
+		if (Canvas)
+		{
+			const TArray<FIsoBuilding>& Blds = InMap->GetBuildings();
+			for (int32 Bi = 0; Bi < Blds.Num(); ++Bi)
+			{
+				const FIsoBuilding& B = Blds[Bi];
+				if (!B.bIndoor) continue;
+				const FVector2D P0((B.Min.X * CellCm + 4 - OriginCm.X) / ExtentCm.X * IW, (B.Min.Y * CellCm + 4 - OriginCm.Y) / ExtentCm.Y * IH);
+				const FVector2D P1((B.Max.X * CellCm - 4 - OriginCm.X) / ExtentCm.X * IW, (B.Max.Y * CellCm - 4 - OriginCm.Y) / ExtentCm.Y * IH);
+				Canvas->K2_DrawTexture(nullptr, P0, P1 - P0, FVector2D::ZeroVector, FVector2D::UnitVector, FLinearColor(FMath::Min(Bi + 1, 255) / 255.f, 0, 0, 1), BLEND_Opaque);
+			}
+		}
+		UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Ctx);
+	}
 
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sprites/Mat/M_VisBlend.M_VisBlend"))) BlendMID = UMaterialInstanceDynamic::Create(M, this);
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sprites/Mat/M_SeenAccum.M_SeenAccum"))) SeenMID = UMaterialInstanceDynamic::Create(M, this);
@@ -100,14 +139,14 @@ void UIsoVisionComponent::Init(UIsoTileMapComponent* InMap)
 	InMap->SetSharedTexture(TEXT("SeenTex"), Seen[0]);
 
 	InMap->SetSharedTexture(TEXT("IntTex"), Interior);
-	InMap->SetSharedScalar(TEXT("MapMinX"), OriginCm.X);
-	InMap->SetSharedScalar(TEXT("MapMinY"), OriginCm.Y);
-	InMap->SetSharedScalar(TEXT("MapSizeX"), ExtentCm.X);
-	InMap->SetSharedScalar(TEXT("MapSizeY"), ExtentCm.Y);
-	InMap->SetSharedScalar(TEXT("OutDim"), OutdoorHidden);
-	InMap->SetSharedScalar(TEXT("MemDim"), IndoorRemembered);
-	InMap->SetSharedScalar(TEXT("HidDim"), IndoorUnseen);
-	InMap->SetSharedScalar(TEXT("VisOn"), 1.f);
+	SetParam(TEXT("MapMinX"), OriginCm.X);
+	SetParam(TEXT("MapMinY"), OriginCm.Y);
+	SetParam(TEXT("MapSizeX"), ExtentCm.X);
+	SetParam(TEXT("MapSizeY"), ExtentCm.Y);
+	SetParam(TEXT("OutDim"), OutdoorHidden);
+	SetParam(TEXT("MemDim"), IndoorRemembered);
+	SetParam(TEXT("HidDim"), IndoorUnseen);
+	SetParam(TEXT("VisOn"), 1.f);
 	// After a view rotation: carry the old visibility and memory over, turned the same way as the map.
 	if (PendingRotate > 0 && OldSeen && OldVis)
 		if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sprites/Mat/M_VisRotate.M_VisRotate")))
@@ -200,7 +239,7 @@ void UIsoVisionComponent::UpdateView(const FVector& Feet, float FacingYaw, float
 	// Which house the player stands in: only its rooms keep their "seen before" memory light.
 	const int32 Bld = Map->FindBuildingAt(Feet);
 	const int32 Id = (Bld != INDEX_NONE && Map->GetBuildings()[Bld].bIndoor) ? FMath::Min(Bld + 1, 255) : 0;
-	if (Id != CurBuildingId) { CurBuildingId = Id; Map->SetSharedScalar(TEXT("CurBld"), float(Id)); }
+	if (Id != CurBuildingId) { CurBuildingId = Id; SetParam(TEXT("CurBld"), float(Id)); }
 	const FVector2D P(Feet.X, Feet.Y);
 	const bool bFirst = LastP.X > 1e8;
 	if (FVector2D::Distance(P, LastP) > 5.f) { DrawRaw(P); LastP = P; }

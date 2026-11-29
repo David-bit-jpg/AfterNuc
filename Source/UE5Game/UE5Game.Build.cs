@@ -6,6 +6,7 @@ public class UE5Game : ModuleRules
 	public UE5Game(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		bUseUnity = false;   // older files reuse helper names in anonymous namespaces; unity batching would collide them
 		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Slate", "SlateCore", "UMG", "Json", "JsonUtilities" });
 

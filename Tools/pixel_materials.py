@@ -21,7 +21,7 @@ TILES = os.path.join(ROOT, "Art", "PixelTex", "tiles")
 WORK = os.path.join(ROOT, "Saved", "PixelTexWork")
 F = "/Game/Pixel3D"
 KEEP_WORDS = ("glass", "Glass", "LCD", "Lights", "bulb", "Flag", "Screen", "screen")
-MASTER_VERSION = 3
+MASTER_VERSION = 7
 CHAR = {"Char0": "/Game/Sprites/Mat/MI_TX_Out_Jeans", "Char1": "/Game/Sprites/Mat/MI_TX_Out_Jacket"}
 
 
@@ -103,6 +103,53 @@ if STEP == "scan":
     print(f"scan: {len(out)} materials")
 
 
+def vision_assets():
+    """Fixed textures the vision component draws into + the parameter collection for its numbers (3D version)."""
+    d = f"{F}/Vision"
+    out = {}
+    for n, fmt in (("RT_Vis", unreal.TextureRenderTargetFormat.RTF_R16F), ("RT_Seen", unreal.TextureRenderTargetFormat.RTF_R16F), ("RT_Int", unreal.TextureRenderTargetFormat.RTF_R16F)):
+        p = f"{d}/{n}"
+        rt = EAL.load_asset(p) if EAL.does_asset_exist(p) else tools.create_asset(n, d, unreal.TextureRenderTarget2D, unreal.TextureRenderTargetFactoryNew())
+        rt.set_editor_property("render_target_format", fmt)
+        rt.set_editor_property("size_x", 64); rt.set_editor_property("size_y", 64)
+        rt.set_editor_property("clear_color", unreal.LinearColor(0, 0, 0, 1))
+        rt.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP); rt.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        rt.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST if n == "RT_Int" else unreal.TextureFilter.TF_BILINEAR)
+        EAL.save_loaded_asset(rt)
+        out[n] = rt
+    p = f"{d}/MPC_PixelVision"
+    if EAL.does_asset_exist(p):
+        out["MPC"] = EAL.load_asset(p)   # keep it (and its parameter ids) once made
+        return out
+    mpc = tools.create_asset("MPC_PixelVision", d, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    params = []
+    for n, v in (("MapMinX", 0.0), ("MapMinY", 0.0), ("MapSizeX", 10000.0), ("MapSizeY", 10000.0), ("OutDim", 0.55), ("MemDim", 0.35), ("HidDim", 0.0), ("VisOn", 0.0), ("CurBld", 0.0)):
+        cp = unreal.CollectionScalarParameter()
+        cp.set_editor_property("parameter_name", n); cp.set_editor_property("default_value", v)
+        params.append(cp)
+    mpc.set_editor_property("scalar_parameters", params)
+    EAL.save_loaded_asset(mpc)
+    out["MPC"] = mpc
+    return out
+
+
+VISION_CODE = """
+// Line-of-sight light (same rules as the sprite version). Vertical faces sample 20 cm out along their normal, so a
+// wall takes the light of the side it faces: outer faces read outdoors, inner faces read their room.
+if (VisOn < 0.5 || NoVis > 0.5) return 1.0;
+float2 nxy = N.xy;
+float2 p = WP.xy + (length(nxy) > 0.5 ? normalize(nxy) * 20.0 : float2(0, 0));
+float2 m = (p - float2(MinX, MinY)) / float2(SizeX, SizeY);
+float v = saturate(Texture2DSampleLevel(VisT, VisTSampler, m, 0).r);
+float s = saturate(Texture2DSampleLevel(SeenT, SeenTSampler, m, 0).r);
+float bid = round(Texture2DSampleLevel(IntT, IntTSampler, m, 0).r * 255.0);
+float ins = bid > 0.5 ? 1.0 : 0.0;
+float memK = abs(bid - CurBld) < 0.5 ? 1.0 : 0.0;     // memory only inside the house the player is in
+float outL = lerp(OutDim, 1.0, v);
+float inL = lerp(max(HidDim, s * MemDim * memK), 1.0, v);
+return lerp(outL, inL, ins);"""
+
+
 def master(name, kind):
     """kind: world | worldmask (colour from the tile, cut-out from the model's own texture alpha) | uv."""
     # Versioned: a material that is loaded and in use (the character holds M_PixelUV) cannot have its graph
@@ -163,12 +210,39 @@ return c;""")
         MEL.connect_material_expressions(e, "", c, n)
     rgb = node(unreal.MaterialExpressionComponentMask, -300, 0, r=True, g=True, b=True, a=False)
     MEL.connect_material_expressions(c, "", rgb, "")
-    MEL.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    light = None
+    if kind != "uv":   # the character is always shown as is
+        va = vision_assets()
+        lc = node(unreal.MaterialExpressionCustom, -600, 700, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1, code=VISION_CODE)
+        names = ["WP", "N", "VisT", "SeenT", "IntT", "MinX", "MinY", "SizeX", "SizeY", "OutDim", "MemDim", "HidDim", "VisOn", "CurBld", "NoVis"]
+        lins = []
+        for n in names:
+            ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); lins.append(ci)
+        lc.set_editor_property("inputs", lins)
+        MEL.connect_material_expressions(wp, "", lc, "WP")
+        MEL.connect_material_expressions(nw, "", lc, "N")
+        for i, (pin, rt) in enumerate((("VisT", "RT_Vis"), ("SeenT", "RT_Seen"), ("IntT", "RT_Int"))):
+            MEL.connect_material_expressions(node(unreal.MaterialExpressionTextureObject, -900, 700 + i * 80, texture=va[rt]), "", lc, pin)
+        for i, (pin, pn) in enumerate((("MinX", "MapMinX"), ("MinY", "MapMinY"), ("SizeX", "MapSizeX"), ("SizeY", "MapSizeY"), ("OutDim", "OutDim"),
+                                       ("MemDim", "MemDim"), ("HidDim", "HidDim"), ("VisOn", "VisOn"), ("CurBld", "CurBld"))):
+            # Binds by the collection's parameter id: the collection must not be rebuilt afterwards (vision_assets keeps it).
+            MEL.connect_material_expressions(node(unreal.MaterialExpressionCollectionParameter, -900, 950 + i * 60, collection=va["MPC"], parameter_name=pn), "", lc, pin)
+        MEL.connect_material_expressions(node(unreal.MaterialExpressionScalarParameter, -900, 1500, parameter_name="NoVis", default_value=0.0), "", lc, "NoVis")   # roofs set 1 on their own copies
+        light = node(unreal.MaterialExpressionMultiply, -200, 0)
+        MEL.connect_material_expressions(rgb, "", light, "A")
+        MEL.connect_material_expressions(lc, "", light, "B")
+        MEL.connect_material_property(light, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        spec = node(unreal.MaterialExpressionMultiply, -200, 330)
+        MEL.connect_material_expressions(node(unreal.MaterialExpressionConstant, -400, 330, r=0.25), "", spec, "A")
+        MEL.connect_material_expressions(lc, "", spec, "B")
+        MEL.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
+    else:
+        MEL.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     if kind == "glass":
         # One seamless pane per wall: faces whose normal runs along the wall (the end faces where 1 m pieces meet) are
         # left out. Per-instance custom data 0 = wall direction (0 = along X, 1 = along Y), set by the 3D town.
         ax = node(unreal.MaterialExpressionPerInstanceCustomData, -700, 250, data_index=0)
-        op = node(unreal.MaterialExpressionScalarParameter, -700, 330, parameter_name="Opacity", default_value=0.3)
+        op = node(unreal.MaterialExpressionScalarParameter, -700, 330, parameter_name="Opacity", default_value=0.18)
         gc = node(unreal.MaterialExpressionCustom, -450, 250, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
                   code="float3 along = AxisY > 0.5 ? float3(0, 1, 0) : float3(1, 0, 0); return abs(dot(normalize(N), along)) > 0.7 ? 0.0 : Op;")
         gins = []
@@ -184,7 +258,8 @@ return c;""")
         MEL.connect_material_expressions(c, "", al, "")
         MEL.connect_material_property(al, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     MEL.connect_material_property(node(unreal.MaterialExpressionConstant, -300, 260, r=0.85), "", unreal.MaterialProperty.MP_ROUGHNESS)
-    MEL.connect_material_property(node(unreal.MaterialExpressionConstant, -300, 330, r=0.25), "", unreal.MaterialProperty.MP_SPECULAR)
+    if kind == "uv":
+        MEL.connect_material_property(node(unreal.MaterialExpressionConstant, -300, 330, r=0.25), "", unreal.MaterialProperty.MP_SPECULAR)
     MEL.recompile_material(m)
     EAL.save_loaded_asset(m)
     return m
@@ -208,6 +283,9 @@ def import_tile(name):
 
 
 if STEP == "apply":
+    # Swap materials with nothing on screen that uses them: re-parenting materials a visible level is rendering trips a
+    # render-thread assert. The sprite bake level holds no 3D pixel models.
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Sprites/Maps/SpriteBake")
     mp = json.load(open(os.path.join(WORK, "map.json")))
     slots_info = json.load(open(os.path.join(WORK, "slots.json")))
     M = {k: master(n, k) for k, n in (("world", "M_PixelWorld"), ("worldmask", "M_PixelWorldMasked"), ("uv", "M_PixelUV"), ("glass", "M_PixelGlass"))}

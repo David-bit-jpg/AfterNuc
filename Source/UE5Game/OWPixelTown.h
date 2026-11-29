@@ -11,6 +11,7 @@
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class UStaticMesh;
+class UIsoVisionComponent;
 
 UCLASS()
 class UE5GAME_API AOWPixelTown : public AOWSpriteTown
@@ -20,9 +21,11 @@ class UE5GAME_API AOWPixelTown : public AOWSpriteTown
 public:
 	AOWPixelTown();
 	/** 每帧：玩家脚下位置 + 相机朝向 → 揭屋顶、隐藏挡住玩家的墙。 */
-	void UpdateView3D(const FVector& Feet, const FVector& CameraForward, float DeltaTime);
+	void UpdateView3D(const FVector& Feet, const FVector& CameraForward, float FacingYaw, float DeltaTime);
 	/** 玩家周围这么多厘米内、挡在相机和玩家之间的本屋墙会隐藏（换成矮墙 + 半透明墙）。 */
-	UPROPERTY(EditAnywhere, Category = "Pixel3D") float WallHideRange = 700.f;
+	UPROPERTY(EditAnywhere, Category = "Pixel3D") float WallHideRange = 1000.f;
+	/** 玩家周围这么多米内的地面被哪栋房子的屋顶挡住，就隐藏那栋屋顶（和精灵版一样）。 */
+	UPROPERTY(EditAnywhere, Category = "Pixel3D") float RoofClearRadius = 4.f;
 	/** 地面格子用变体贴图的比例（花、枯草、裂缝、油渍……），其余用基础贴图。 */
 	UPROPERTY(EditAnywhere, Category = "Pixel3D") float FloorVariantChance = 0.3f;
 
@@ -56,4 +59,5 @@ private:
 	TArray<FWall3D> Walls3D;
 	TArray<FRoof3D> Roofs3D;
 	TArray<int32> CellBuilding3D;
+	UPROPERTY(Transient) TObjectPtr<UIsoVisionComponent> Vision3D;
 };

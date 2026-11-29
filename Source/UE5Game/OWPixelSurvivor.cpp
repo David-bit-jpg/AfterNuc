@@ -110,7 +110,7 @@ void AOWPixelSurvivor::Tick(float DeltaSeconds)
 	SmoothYaw += FMath::FindDeltaAngleDegrees(SmoothYaw, CameraYaw) * (1.f - FMath::Exp(-14.f * DeltaSeconds));
 	Arm->SetWorldRotation(FRotator(CameraPitch, SmoothYaw, 0.f));
 	Camera->SetOrthoWidth(ViewWidth);
-	if (Town.IsValid()) Town->UpdateView3D(GetActorLocation() - FVector(0, 0, 90.f), Camera->GetForwardVector(), DeltaSeconds);
+	if (Town.IsValid()) Town->UpdateView3D(GetActorLocation() - FVector(0, 0, 90.f), Camera->GetForwardVector(), GetActorRotation().Yaw, DeltaSeconds);
 }
 
 AOWPixelGameMode::AOWPixelGameMode()

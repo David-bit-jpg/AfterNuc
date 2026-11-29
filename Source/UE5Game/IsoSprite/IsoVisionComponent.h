@@ -15,6 +15,7 @@ class UIsoTileMapComponent;
 class UTextureRenderTarget2D;
 class UTexture2D;
 class UMaterialInstanceDynamic;
+class UMaterialParameterCollection;
 
 UCLASS(ClassGroup = (IsoSprite), meta = (BlueprintSpawnableComponent))
 class UE5GAME_API UIsoVisionComponent : public UActorComponent
@@ -42,6 +43,12 @@ public:
 	/** 屋内从没看过的地方的亮度（0 = 全黑，和 Zomboid 一样：没探索过的房间是纯黑，墙照常显示）。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "IsoVision") float IndoorUnseen = 0.f;
 
+	/** 3D 版用：可见度 / 看过 / 室内三张图写进这几张固定的渲染目标资源，材质直接引用它们；标量写进参数集合。
+	 *  不设时（精灵版）照旧用临时贴图 + 精灵层共享参数。 */
+	UPROPERTY(EditAnywhere, Category = "IsoVision") TObjectPtr<UTextureRenderTarget2D> TargetVis;
+	UPROPERTY(EditAnywhere, Category = "IsoVision") TObjectPtr<UTextureRenderTarget2D> TargetSeen;
+	UPROPERTY(EditAnywhere, Category = "IsoVision") TObjectPtr<UTextureRenderTarget2D> TargetInterior;
+	UPROPERTY(EditAnywhere, Category = "IsoVision") TObjectPtr<UMaterialParameterCollection> ParamCollection;
 	/** 地图转视角前调用：下一次 Init 把已探索的记忆（和当前可见度）按 K 个 90° 转过去，不会清空。 */
 	void PrepareRotate(int32 K);
 	/** 地图 Build 之后调用：建贴图、室内遮罩、材质参数。 */
@@ -56,6 +63,7 @@ private:
 	void ComputePolygon(const FVector2D& P, TArray<FVector2D>& Out) const;
 	void DrawRaw(const FVector2D& P);
 	FVector2D ToTex(const FVector2D& WorldCm) const;
+	void SetParam(FName Name, float Value);
 
 	TWeakObjectPtr<UIsoTileMapComponent> Map;
 	FVector2D OriginCm = FVector2D::ZeroVector, ExtentCm = FVector2D(100.f);
