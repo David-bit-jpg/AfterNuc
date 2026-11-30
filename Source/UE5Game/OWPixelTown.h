@@ -26,6 +26,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Pixel3D") float WallHideRange = 1000.f;
 	/** 玩家周围这么多米内的地面被哪栋房子的屋顶挡住，就隐藏那栋屋顶（和精灵版一样）。 */
 	UPROPERTY(EditAnywhere, Category = "Pixel3D") float RoofClearRadius = 4.f;
+	/** 防闪烁：屋顶条件消失后再等这么多秒才显示回来；被挡的墙同理（WallHoldTime）。 */
+	UPROPERTY(EditAnywhere, Category = "Pixel3D") float RoofHoldTime = 0.6f;
+	UPROPERTY(EditAnywhere, Category = "Pixel3D") float WallHoldTime = 0.35f;
+	/** 玩家周围这么多厘米内的地面/身体被哪面墙挡住（朝相机方向），那面墙就整面透明。 */
+	UPROPERTY(EditAnywhere, Category = "Pixel3D") float RevealRadius = 120.f;
 	/** 地面格子用变体贴图的比例（花、枯草、裂缝、油渍……），其余用基础贴图。 */
 	UPROPERTY(EditAnywhere, Category = "Pixel3D") float FloorVariantChance = 0.3f;
 
@@ -51,7 +56,8 @@ private:
 	void BuildRuns3D();
 	int32 NumRuns3D = 0;
 	TArray<int32> CellRoom3D;
-	struct FRoof3D { UStaticMeshComponent* Comp = nullptr; int32 Building = INDEX_NONE; bool bHidden = false; };
+	struct FRoof3D { UStaticMeshComponent* Comp = nullptr; int32 Building = INDEX_NONE; bool bHidden = false; float Hold = 0.f; };
+	TArray<float> RunHold;   // seconds a cut wall stays cut after its reason ends (no flicker at boundaries)
 	TMap<FString, UStaticMesh*> MeshCache;
 	TMap<TPair<UStaticMesh*, UObject*>, UInstancedStaticMeshComponent*> Pools;
 	TMap<FString, UMaterialInterface*> MatCache;

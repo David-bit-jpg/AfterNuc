@@ -30,7 +30,8 @@ PAL = Palette({
     "steel": (140, 150, 162), "fabric": (190, 176, 150), "leather": (112, 72, 44), "denim": (60, 86, 132),
     "foliage": (62, 114, 48), "bark": (98, 72, 50), "plastic": (220, 218, 210), "cardboard": (168, 130, 86),
     "rubber": (46, 46, 50), "tar": (50, 50, 52), "gravel": (124, 122, 116),
-    "drygrass": (112, 126, 58), "flowerw": (230, 228, 210), "flowery": (226, 196, 70), "stain": (40, 38, 40), "leaf": (150, 96, 40),
+    "drygrass": (112, 126, 58), "stone": (112, 104, 96), "stonedeep": (78, 76, 86), "rust": (156, 84, 42), "glow": (112, 214, 84),
+    "crystal": (104, 168, 228), "flowerw": (230, 228, 210), "flowery": (226, 196, 70), "stain": (40, 38, 40), "leaf": (150, 96, 40),
 })
 
 
@@ -400,6 +401,41 @@ VARIANTS = {
     "carpet_v1": variant("carpet", lambda c: gum(c, "carpet")),
 }
 RECIPES.update(VARIANTS)
+
+
+# ---- underground: rock types (top-down rock blocks and tunnel floors) ----
+def rock_base(c, name):
+    dith(c, name, 2, 1, 0.32)
+    c.speckle(name, 3, 0.05); c.speckle(name, 0, 0.04)
+    for _ in range(5 * U):                           # chunky stones: lit top-left, shadow bottom-right
+        x, y = c.rng.integers(0, N, 2); w = int(c.rng.integers(4, 10)) * U // 2 + 2
+        c.rect(x, y, w, w, c.pal(name, 2)); c.hline(x, y, w, c.pal(name, 3)); c.vline(x, y, w, c.pal(name, 3))
+        c.hline(x, y + w, w + 1, c.pal(name, 0)); c.vline(x + w, y, w + 1, c.pal(name, 0))
+    crack(c, name, 2, 30)
+
+
+def nuggets(c, col, n, size=(2, 4)):
+    for _ in range(n):
+        x, y = c.rng.integers(0, N, 2); w = int(c.rng.integers(size[0], size[1] + 1))
+        c.rect(x, y, w, w, c.pal(col, 2)); c.px(x, y, c.pal(col, 4)); c.px(x + 1, y, c.pal(col, 3))
+        c.hline(x, y + w, w, c.pal(col, 0))
+
+
+def shards(c, col, n):
+    for _ in range(n):
+        x, y = c.rng.integers(0, N, 2); L = int(c.rng.integers(5, 11))
+        for i in range(L):
+            c.px(x + i // 2, y - i, c.pal(col, 4 if i == L - 1 else 3)); c.px(x + i // 2 + 1, y - i, c.pal(col, 1))
+
+
+ROCKS = {
+    "rock": lambda c: rock_base(c, "stone"),
+    "deeprock": lambda c: rock_base(c, "stonedeep"),
+    "ore": lambda c: (rock_base(c, "stone"), nuggets(c, "rust", 22 * U), nuggets(c, "metal", 8 * U)),
+    "radrock": lambda c: (rock_base(c, "stonedeep"), nuggets(c, "glow", 18 * U, (1, 3))),
+    "crystal": lambda c: (rock_base(c, "stonedeep"), shards(c, "crystal", 16 * U)),
+}
+RECIPES.update(ROCKS)
 
 
 def main():

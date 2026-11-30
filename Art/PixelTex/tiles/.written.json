@@ -41,5 +41,10 @@
  "concrete_v2": "ad2c336924139c887c24e23914444318",
  "wood_floor_v1": "1f4e466d1553d60fb5fff6d1c62a58e3",
  "tile_floor_v1": "5cb16aa2150f43eddfe36f7cd4d75da7",
- "carpet_v1": "1f999ca1db2715d90e5c0dc6f272bcb8"
+ "carpet_v1": "1f999ca1db2715d90e5c0dc6f272bcb8",
+ "rock": "5df446b25691defabfb06f7e3cbd4d2c",
+ "deeprock": "b19b539df88830b112dce534be80bf55",
+ "ore": "3c3298494452294adda9cb3136a7aaec",
+ "radrock": "f3362fe5f43c4b3e52a2014fdd547467",
+ "crystal": "88327f351c33552bf41a0aa2ec91e3a3"
 }

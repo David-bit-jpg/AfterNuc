@@ -162,6 +162,31 @@ Columns: 5
 112 126  58	drygrass_2
 161 166  86	drygrass_3
 186 182 134	drygrass_4
+ 29  23  21	stone_0
+ 73  62  56	stone_1
+112 104  96	stone_2
+143 139 137	stone_3
+176 176 176	stone_4
+  9   8  12	stonedeep_0
+ 42  40  51	stonedeep_1
+ 78  76  86	stonedeep_2
+113 112 115	stonedeep_3
+146 146 146	stonedeep_4
+ 36  11   7	rust_0
+ 98  41  23	rust_1
+156  84  42	rust_2
+198 100  71	rust_3
+210 136 128	rust_4
+ 20 119  29	glow_0
+ 46 182  37	glow_1
+112 214  84	glow_2
+173 225 146	glow_3
+221 239 204	glow_4
+ 19  80 166	crystal_0
+ 35 123 223	crystal_1
+104 168 228	crystal_2
+164 195 235	crystal_3
+220 229 246	crystal_4
 199 171 130	flowerw_0
 213 203 171	flowerw_1
 230 228 210	flowerw_2

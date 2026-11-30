@@ -1,8 +1,8 @@
 #pragma once
 
 // Player for the 3D pixel-look prototype: a real 3D character, a top-down orthographic camera that turns freely
-// (hold Q / E, or drag with the right or middle mouse button), and a low-resolution render scaled up with hard
-// pixels so the 3D scene reads as pixel art.
+// (hold Q / E; mouse drag optional, off by default) with pixel-perfect integer zoom (mouse wheel). The pixel look
+// comes from the pixel tiles on every surface, rendered at full resolution.
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
@@ -12,6 +12,8 @@
 class USpringArmComponent;
 class UCameraComponent;
 class AOWPixelTown;
+class AOWPixelRover;
+class AOWDrillRig;
 
 UCLASS()
 class UE5GAME_API AOWPixelSurvivor : public ACharacter
@@ -27,6 +29,15 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Pixel3D") TObjectPtr<UCameraComponent> Camera;
 	/** 相机俯角（度，负数向下看）。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") float CameraPitch = -40.f;
+	/** 俯角范围（右键上下拖动调整）：MinPitch 最贴近地面，MaxPitch 最接近正俯视。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") float MinPitch = -20.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") float MaxPitch = -85.f;
+	/** 鼠标拖动调相机（右键：左右转 + 上下调高度；中键：只转）。默认关，转视角用 Q/E；留给以后的设置菜单。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") bool bMouseDragCamera = false;
+	/** 允许 Q/E 转视角。默认关：视角锁定在 CameraYaw（转动容易头晕），留给以后的设置菜单。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") bool bAllowCameraTurn = false;
+	/** 右键拖动灵敏度（度 / 鼠标单位）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") float DragSensitivity = 0.4f;
 	/** 当前相机水平朝向（度），Q/E 或鼠标拖动改变。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pixel3D") float CameraYaw = 45.f;
 	/** 按住 Q/E 时每秒转多少度。 */
@@ -47,7 +58,13 @@ public:
 private:
 	void ApplyPixelSettings();
 	TWeakObjectPtr<AOWPixelTown> Town;
+	TWeakObjectPtr<AOWPixelRover> Rover;
+	TWeakObjectPtr<AOWDrillRig> Rig;
+	bool bFUsed = false;
+	bool DrillInput(APlayerController* PC, bool& bDriving);   // returns true if it used F this frame
+	void RoverInput(APlayerController* PC, float DeltaSeconds, bool& bDriving);
 	float SmoothYaw = 45.f;
+	float SmoothPitch = -40.f;
 	int32 AppliedPixelSize = -1;
 };
 

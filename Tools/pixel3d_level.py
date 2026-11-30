@@ -109,7 +109,12 @@ wb.set_editor_property("array", [unreal.WeightedBlendable(1.0, m)])
 s.set_editor_property("weighted_blendables", wb)
 ppv.set_editor_property("settings", s)
 town = eas.spawn_actor_from_class(unreal.load_class(None, "/Script/UE5Game.OWPixelTown"), unreal.Vector(0, 0, 0), unreal.Rotator())
-eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(350, 2350, 120), unreal.Rotator())
+# Rover prototype on the north-south road; a radiation hotspot further down the road (see AOWPixelRover::Hotspots).
+eas.spawn_actor_from_class(unreal.load_class(None, "/Script/UE5Game.OWPixelRover"), unreal.Vector(5150, 1600, 0), unreal.Rotator(roll=0, pitch=0, yaw=90))
+# Underground layers (placed off to the side in +X, one per 200 m) and the drill rig on the road north of the rover.
+eas.spawn_actor_from_class(unreal.load_class(None, "/Script/UE5Game.OWUnderground"), unreal.Vector(0, 0, 0), unreal.Rotator())
+eas.spawn_actor_from_class(unreal.load_class(None, "/Script/UE5Game.OWDrillRig"), unreal.Vector(5150, 650, 0), unreal.Rotator(roll=0, pitch=0, yaw=90))
+eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(4600, 1300, 120), unreal.Rotator())
 ws = unreal.EditorLevelLibrary.get_editor_world().get_world_settings()
 ws.set_editor_property("default_game_mode", unreal.load_class(None, "/Script/UE5Game.OWPixelGameMode"))
 les.save_current_level()

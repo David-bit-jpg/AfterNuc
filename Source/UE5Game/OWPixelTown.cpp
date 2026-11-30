@@ -256,7 +256,7 @@ void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForwar
 	for (FRoof3D& R : Roofs3D)
 	{
 		const FIsoBuilding& B = Blds[R.Building];
-		const float M = 1.5f, X = Feet.X / CellCm, Y = Feet.Y / CellCm;
+		const float M = R.bHidden ? 2.5f : 1.5f, X = Feet.X / CellCm, Y = Feet.Y / CellCm;   // hide at 1.5 m, show again only past 2.5 m
 		bool bHide = R.Building == PB || (X > B.Min.X - M && X < B.Max.X + M && Y > B.Min.Y - M && Y < B.Max.Y + M);
 		if (!bHide)
 		{
@@ -273,6 +273,9 @@ void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForwar
 					bHide = Covers(Q);
 				}
 		}
+		// Hold: once hidden, the roof stays hidden until the reason has been gone for RoofHoldTime.
+		R.Hold = bHide ? RoofHoldTime : R.Hold - DeltaTime;
+		bHide = R.Hold > 0.f;
 		if (bHide != R.bHidden) { R.bHidden = bHide; R.Comp->SetVisibility(!bHide); }
 	}
 	// Walls, same rules as the sprite version, for any camera direction. A piece is cut if
@@ -282,7 +285,6 @@ void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForwar
 	const int32 PCell = (PX >= 0 && PY >= 0 && PX < S.X && PY < S.Y) ? PY * S.X + PX : INDEX_NONE;
 	const int32 PRoom = (PCell != INDEX_NONE && CellRoom3D.IsValidIndex(PCell)) ? CellRoom3D[PCell] : INDEX_NONE;
 	const float PD = FVector::DotProduct(Feet, Flat);
-	const FVector Side = FVector::CrossProduct(Flat, FVector::UpVector).GetSafeNormal();
 	TArray<bool> RunCut;
 	RunCut.Init(false, NumRuns3D);
 	for (const FWall3D& W : Walls3D)
@@ -293,24 +295,38 @@ void AOWPixelTown::UpdateView3D(const FVector& Feet, const FVector& CameraForwar
 			// Normal pointing from the wall into the player's room; the wall is on the camera side when that points away
 			// from the camera (along the view direction).
 			const FVector N = (W.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0)) * (W.RoomB == PRoom ? 1.f : -1.f);
-			bCut = FVector::DotProduct(N, Flat) > 0.25f;
+			bCut = FVector::DotProduct(N, Flat) > -0.15f;   // every wall of the room not facing away from the camera
 		}
 		if (!bCut && FVector::Dist2D(W.Mid, Feet) < WallHideRange && FVector::DotProduct(W.Mid, Flat) < PD - 20.f)
-			for (const float Z : { 30.f, 120.f, 180.f })
+			// Blocks the view of the player or the ground around them: rays toward the camera from the feet and a ring of
+			// RevealRadius, at three heights. A wall in front then opens as soon as it hides any of that, not only once it
+			// covers the player's exact line (which only happened near corners).
+			for (int32 k = 0; k < 9 && !bCut; ++k)
 			{
-				for (const float L : { -1.f, 0.f, 1.f })
+				const FVector Off = k == 0 ? FVector::ZeroVector : FVector(FMath::Cos(k * PI / 4.f), FMath::Sin(k * PI / 4.f), 0.f) * RevealRadius;
+				for (const float Z : { 20.f, 110.f, 190.f })
 				{
-					const FVector Start = Feet + FVector(0, 0, Z) + Side * (L * 40.f), End = Start - Fwd * 3000.f;
+					const FVector Start = Feet + Off + FVector(0, 0, Z), End = Start - Fwd * 3000.f;
 					if (FMath::LineBoxIntersection(W.Box, Start, End, End - Start)) { bCut = true; break; }
 				}
-				if (bCut) break;
 			}
 		if (bCut && RunCut.IsValidIndex(W.Run)) RunCut[W.Run] = true;
+	}
+	if (RunHold.Num() != NumRuns3D) RunHold.Init(0.f, NumRuns3D);
+	for (int32 r = 0; r < NumRuns3D; ++r) RunHold[r] = RunCut[r] ? WallHoldTime : RunHold[r] - DeltaTime;
+	{
+		static int32 LastRoom = -2;
+		if (PRoom != LastRoom)
+		{
+			int32 NCut = 0; for (const bool b : RunCut) NCut += b;
+			UE_LOG(LogTemp, Verbose, TEXT("PixelTown view: cell (%d,%d) building %d room %d -> %d whole walls cut"), PX, PY, PB, PRoom, NCut);
+			LastRoom = PRoom;
+		}
 	}
 	TSet<UInstancedStaticMeshComponent*> Touched;
 	for (FWall3D& W : Walls3D)
 	{
-		const bool bHide = RunCut.IsValidIndex(W.Run) && RunCut[W.Run];
+		const bool bHide = RunHold.IsValidIndex(W.Run) && RunHold[W.Run] > 0.f;
 		if (bHide != W.bHidden)
 		{
 			W.bHidden = bHide;

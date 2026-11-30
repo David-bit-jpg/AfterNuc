@@ -1,5 +1,8 @@
 #include "OWPixelSurvivor.h"
 #include "OWPixelTown.h"
+#include "OWPixelRover.h"
+#include "OWDrillRig.h"
+#include "Engine/Engine.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -54,7 +57,10 @@ void AOWPixelSurvivor::BeginPlay()
 {
 	Super::BeginPlay();
 	for (TActorIterator<AOWPixelTown> It(GetWorld()); It; ++It) { Town = *It; break; }
+	for (TActorIterator<AOWPixelRover> It(GetWorld()); It; ++It) { Rover = *It; break; }
+	for (TActorIterator<AOWDrillRig> It(GetWorld()); It; ++It) { Rig = *It; break; }
 	SmoothYaw = CameraYaw;
+	SmoothPitch = CameraPitch;
 	ApplyPixelSettings();
 }
 
@@ -79,13 +85,18 @@ void AOWPixelSurvivor::Tick(float DeltaSeconds)
 	{
 		// Camera turn: hold Q / E, or drag with the right / middle mouse button.
 		float Turn = 0.f;
-		if (PC->IsInputKeyDown(EKeys::Q)) Turn -= TurnRate * DeltaSeconds;
-		if (PC->IsInputKeyDown(EKeys::E)) Turn += TurnRate * DeltaSeconds;
-		if (PC->IsInputKeyDown(EKeys::RightMouseButton) || PC->IsInputKeyDown(EKeys::MiddleMouseButton))
+		if (bAllowCameraTurn && PC->IsInputKeyDown(EKeys::Q)) Turn -= TurnRate * DeltaSeconds;
+		if (bAllowCameraTurn && PC->IsInputKeyDown(EKeys::E)) Turn += TurnRate * DeltaSeconds;
+		// Hold the right mouse button: left / right turns the camera, up / down raises or lowers it (pitch).
+		// The middle button only turns.
+		// Off by default (bMouseDragCamera): the camera turns with Q / E; kept for a later settings menu.
+		const bool bRMB = bMouseDragCamera && PC->IsInputKeyDown(EKeys::RightMouseButton), bMMB = bMouseDragCamera && PC->IsInputKeyDown(EKeys::MiddleMouseButton);
+		if (bRMB || bMMB)
 		{
 			float DX = 0.f, DY = 0.f;
 			PC->GetInputMouseDelta(DX, DY);
-			Turn += DX * 0.4f;
+			Turn += DX * DragSensitivity;
+			if (bRMB) CameraPitch = FMath::Clamp(CameraPitch - DY * DragSensitivity, FMath::Min(MinPitch, MaxPitch), FMath::Max(MinPitch, MaxPitch));
 		}
 		CameraYaw += Turn + DebugSpin * DeltaSeconds;
 		if (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Zoom = FMath::Min(4, Zoom + 1);
@@ -104,13 +115,99 @@ void AOWPixelSurvivor::Tick(float DeltaSeconds)
 		if (PC->IsInputKeyDown(EKeys::D)) In += Rt;
 		if (PC->IsInputKeyDown(EKeys::A)) In -= Rt;
 		GetCharacterMovement()->MaxWalkSpeed = PC->IsInputKeyDown(EKeys::LeftShift) ? RunSpeed : WalkSpeed;
-		if (!In.IsNearlyZero()) AddMovementInput(In.GetSafeNormal());
+		bool bDriving = false;
+		bFUsed = DrillInput(PC, bDriving);
+		if (!bDriving) RoverInput(PC, DeltaSeconds, bDriving);
+		if (!bDriving && !In.IsNearlyZero()) AddMovementInput(In.GetSafeNormal());
 	}
 	// Ease the camera toward the target yaw so turns feel smooth even with keyboard steps.
 	SmoothYaw += FMath::FindDeltaAngleDegrees(SmoothYaw, CameraYaw) * (1.f - FMath::Exp(-14.f * DeltaSeconds));
-	Arm->SetWorldRotation(FRotator(CameraPitch, SmoothYaw, 0.f));
+	SmoothPitch += (CameraPitch - SmoothPitch) * (1.f - FMath::Exp(-14.f * DeltaSeconds));
+	Arm->SetWorldRotation(FRotator(SmoothPitch, SmoothYaw, 0.f));
 	Camera->SetOrthoWidth(ViewWidth);
 	if (Town.IsValid()) Town->UpdateView3D(GetActorLocation() - FVector(0, 0, 90.f), Camera->GetForwardVector(), GetActorRotation().Yaw, DeltaSeconds);
+}
+
+bool AOWPixelSurvivor::DrillInput(APlayerController* PC, bool& bDriving)
+{
+	AOWDrillRig* D = Rig.Get();
+	if (!D) return false;
+	bool bUsedF = false;
+	if (PC->WasInputKeyJustPressed(EKeys::F) && (D->IsDriver(this) || FVector::Dist2D(GetActorLocation(), D->GetActorLocation()) < 260.f))
+	{
+		bUsedF = true;
+		const bool bWas = D->IsDriver(this);
+		D->Interact(this);
+		if (bWas)
+		{
+			SetActorLocation(D->ExitLocation(), false, nullptr, ETeleportType::TeleportPhysics);
+			GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+			SetActorHiddenInGame(false);
+		}
+		else
+		{
+			GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+			SetActorHiddenInGame(true);
+		}
+	}
+	bDriving = D->IsDriver(this);
+	if (bDriving)
+	{
+		// Screen-relative: W pushes the rig "up the screen" (its own forward is turned with A/D, tank style).
+		const float Th = (PC->IsInputKeyDown(EKeys::W) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::S) ? 1.f : 0.f);
+		const float St = (PC->IsInputKeyDown(EKeys::D) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::A) ? 1.f : 0.f);
+		D->SetDrive(Th, St);
+		if (PC->WasInputKeyJustPressed(EKeys::C)) D->Descend();
+		if (PC->WasInputKeyJustPressed(EKeys::X)) D->Ascend();
+		SetActorLocationAndRotation(D->SeatLocation(), D->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	}
+	if (GEngine)
+	{
+		const float Dist = FVector::Dist2D(GetActorLocation(), D->GetActorLocation());
+		GEngine->AddOnScreenDebugMessage(9003, 0.f, FColor(255, 214, 140), D->StatusText());
+		GEngine->AddOnScreenDebugMessage(9004, 0.f, FColor(200, 200, 200), bDriving
+			? TEXT("Drill rig: W/S forward/back (drives into rock = drills), A/D turn, C drill down a layer, X drill up, F get out")
+			: (Dist < 260.f ? TEXT("F: get into the drill rig") : TEXT("")));
+	}
+	return bUsedF;
+}
+
+void AOWPixelSurvivor::RoverInput(APlayerController* PC, float DeltaSeconds, bool& bDriving)
+{
+	AOWPixelRover* R = Rover.Get();
+	if (!R) return;
+	// F: seat / airlock. While seated: W/S throttle, A/D steer, the survivor rides in the seat. Hold R: repair.
+	if (PC->WasInputKeyJustPressed(EKeys::F) && !bFUsed)
+	{
+		R->Interact(this);
+		GetCharacterMovement()->SetMovementMode(R->IsDriver(this) ? MOVE_Flying : MOVE_Walking);
+		if (!R->IsDriver(this)) GetCharacterMovement()->StopMovementImmediately();
+	}
+	if (PC->WasInputKeyJustPressed(EKeys::B)) R->DebugBreach();
+	bDriving = R->IsDriver(this);
+	if (bDriving)
+	{
+		const float Th = (PC->IsInputKeyDown(EKeys::W) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::S) ? 1.f : 0.f);
+		const float St = (PC->IsInputKeyDown(EKeys::D) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::A) ? 1.f : 0.f);
+		R->SetDrive(Th, St);
+		SetActorLocationAndRotation(R->SeatLocation(), R->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	}
+	float RepairP = -1.f;
+	if (PC->IsInputKeyDown(EKeys::R)) RepairP = R->Repair(GetActorLocation(), DeltaSeconds);
+	// Readout (top left): where you are, air, radiation, outside radiation, controls.
+	if (GEngine)
+	{
+		float Air = 0.f, Rad = 0.f; FString Where;
+		R->GetReadings(GetActorLocation(), Air, Rad, Where);
+		const FColor C = Rad > 25.f || Air < 40.f ? FColor(255, 90, 70) : (Rad > 10.f || Air < 70.f ? FColor(255, 210, 80) : FColor(150, 255, 150));
+		GEngine->AddOnScreenDebugMessage(9001, 0.f, C, FString::Printf(TEXT("%s   AIR %d%%   RAD %.1f   (outside RAD %.1f)%s"), *Where, FMath::RoundToInt(Air), Rad,
+			R->OutsideRadiation(GetActorLocation()), RepairP >= 0.f ? *FString::Printf(TEXT("   repairing %d%%"), FMath::RoundToInt(RepairP * 100.f)) : TEXT("")));
+		GEngine->AddOnScreenDebugMessage(9002, 0.f, FColor(200, 200, 200), bDriving
+			? TEXT("Driving: W/S throttle, A/D steer, F leave seat")
+			: TEXT("F: driver seat (cab) / airlock door (rear)   hold R: repair breach   B: test breach"));
+	}
 }
 
 AOWPixelGameMode::AOWPixelGameMode()
