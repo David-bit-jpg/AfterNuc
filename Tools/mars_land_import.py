@@ -87,7 +87,7 @@ def cabin_ins(g):
 
 COL, MASK, NORM, LIN = ST.SAMPLERTYPE_COLOR, ST.SAMPLERTYPE_MASKS, ST.SAMPLERTYPE_NORMAL, ST.SAMPLERTYPE_LINEAR_COLOR
 LAY = ("dust", "sand", "gravel", "rock", "ice")
-g = G("M_MARS_Ground_v32")
+g = G("M_MARS_Ground_v33")
 if g.new:
     for k, v in (("tangent_space_normal", False), ("blend_mode", E.BlendMode.BLEND_MASKED), ("two_sided", True)):
         g.m.set_editor_property(k, v)
@@ -197,7 +197,8 @@ k = lerp(dot(k, float3(0.3, 0.59, 0.11)).xxx * float3(1.22, 0.98, 0.76), k, 0.55
 { float lk = dot(k, float3(0.3, 0.59, 0.11)); float v1 = DO.SampleLevel(SS, WP.xy / 9100.0, 6).b, v2 = GO.SampleLevel(SS, WP.yx / 31000.0, 6).b, v3 = SO.SampleLevel(SS, WP.xy / 2300.0, 5).b;
   k = lerp(k, lk * float3(1.42, 0.98, 0.66) * 1.22, kR * 0.70);                                   // bedrock: pale, warm
   k = lerp(k, lk * float3(0.92, 0.90, 0.88) * 0.72, kS * 0.75);                                   // sand: dark, grey, a little blue beside the rest
-  k *= lerp(float3(0.86, 0.90, 0.95), float3(1.16, 1.04, 0.90), smoothstep(0.42, 0.58, v1));      // patches of rustier and greyer ground
+  k *= lerp(float3(0.78, 0.86, 0.97), float3(1.26, 1.02, 0.80), smoothstep(0.42, 0.58, v1));
+  { float v4 = RO.SampleLevel(SS, WP.yx / 17000.0, 6).b; k = lerp(k, dot(k, float3(0.3, 0.59, 0.11)) * float3(0.62, 0.60, 0.64), smoothstep(0.56, 0.66, v4) * 0.55 * (1 - kR)); }      // streaks of dark basalt sand      // patches of rustier and greyer ground
   k *= lerp(0.84, 1.16, smoothstep(0.40, 0.60, v2)) * lerp(0.93, 1.07, v3); }
 k = lerp(k, A3(IB).rgb * 1.15, ice);
 return saturate(k);""", ins, F3)
@@ -215,7 +216,7 @@ return normalize(sn + d * 1.15);""", ins, F3)
     ao = g.custom(MAIN + "float q = A3(DO).r * kD + A3(SO).r * kS + A3(GO).r * kG + R3(RO).r * kR; return lerp(1.0, saturate(q * 1.5), 0.8) * lerp(1.0, saturate(TO.Sample(SS, p0).r * 1.4), kg0 * 0.6);", ins, F1)
     mk = g.custom(CABIN + "float2 q = abs(WP.xy - PatchC.xy); if (Patch < 0.5 && max(q.x, q.y) < 1850.0) return 0; return 1;", [("WP", wp), ("Patch", patch), ("PatchC", pc)] + cabin_ins(g), F1)
     g.done([(c, MP.MP_BASE_COLOR), (n, MP.MP_NORMAL), (r, MP.MP_ROUGHNESS), (ao, MP.MP_AMBIENT_OCCLUSION), (mk, MP.MP_OPACITY_MASK), (wpo, MP.MP_WORLD_POSITION_OFFSET), (g.node(E.MaterialExpressionConstant, r=0.22), MP.MP_SPECULAR)])
-g = G("M_MARS_Rock_v10")
+g = G("M_MARS_Rock_v11")
 if g.new:
     for k, v in (("used_with_instanced_static_meshes", True), ("used_with_nanite", True), ("tangent_space_normal", False), ("blend_mode", E.BlendMode.BLEND_MASKED)):
         g.m.set_editor_property(k, v)
@@ -239,7 +240,7 @@ float dust = saturate(up * 0.55 + smoothstep(0.55, 0.85, cv) * 0.55 * saturate(g
 float ice = smoothstep(0.15, 0.8, saturate(Frost * 1.8 * (0.35 + 0.65 * smoothstep(-0.1, 0.8, gn.z)) - 0.5 * (1 - o.b)));
 """
     ins = [("WP", wp), ("VN", vn), ("VC", vc), ("VG", (vc, "G")), ("VB", (vc, "B")), ("Cam", g.node(E.MaterialExpressionCameraPositionWS)), ("Frost", fr), ("Dust", du), ("Soil", g.sc("Soil", 0)), ("Tone", (tone, "RGBA")), ("IPc", ipc), ("Icy", icy), ("RB", B), ("RN", N), ("RO", O), ("DB", DB), ("IB", IB), ("IN", IN)]
-    c = g.custom(MAIN + "float3 k = a.rgb * lerp(0.62, 0.90, VG); k = lerp(dot(k, float3(0.3, 0.59, 0.11)).xxx * float3(1.04, 0.98, 0.94), k, 0.30) * lerp(1.15, 0.70, smoothstep(0.35, 0.85, cv)) * 0.80; { float lk = dot(k, float3(0.3, 0.59, 0.11)); float hv_ = frac(sin(dot(floor(IPc.xy / 7.0), float2(12.9898, 78.233))) * 43758.5453); k = lerp(k, lk * Tone.rgb * lerp(0.78, 1.25, hv_), Tone.a) * lerp(float3(0.92, 0.96, 1.0), float3(1.12, 1.0, 0.86), frac(hv_ * 7.3)); } k = lerp(k, TP(IB, 0.006).rgb * lerp(float3(0.75, 0.80, 0.86), float3(0.9, 0.82, 0.74), VG), Icy); { float3 e = TP(DB, 0.004).rgb; e = lerp(dot(e, float3(0.3, 0.59, 0.11)).xxx * float3(1.16, 0.99, 0.82), e, 0.42) * 1.06 * float3(0.74, 0.69, 0.66) * 1.25; k = lerp(k, e * lerp(1.1, 0.8, smoothstep(0.35, 0.85, cv)), Soil); } k = lerp(k, lerp(dot(TP(DB, 0.0025).rgb, 0.333).xxx * float3(1.2, 0.98, 0.8), TP(DB, 0.0025).rgb, 0.45) * 1.0, dust * (1 - Soil) * (1 - 0.6 * Icy)); return saturate(lerp(k, float3(0.60, 0.60, 0.63) * (0.8 + 0.3 * o.b), ice));", ins, F3)
+    c = g.custom(MAIN + "float3 k = a.rgb * lerp(0.62, 0.90, VG); k = lerp(dot(k, float3(0.3, 0.59, 0.11)).xxx * float3(1.04, 0.98, 0.94), k, 0.30) * lerp(1.15, 0.70, smoothstep(0.35, 0.85, cv)) * 0.80; { float lk = dot(k, float3(0.3, 0.59, 0.11)); float hv_ = frac(sin(dot(floor(IPc.xy / 7.0), float2(12.9898, 78.233))) * 43758.5453); float h2 = frac(hv_ * 7.3), h3 = frac(hv_ * 31.7); float3 pal = h2 < 0.30 ? float3(1.42, 0.90, 0.62) : h2 < 0.58 ? float3(1.22, 1.06, 0.84) : h2 < 0.86 ? float3(0.96, 0.96, 1.02) : float3(0.56, 0.55, 0.60); k = lerp(k, lk * Tone.rgb * lerp(0.72, 1.30, hv_), Tone.a) * lerp(float3(1, 1, 1), pal, 0.62) * lerp(0.9, 1.1, h3); } k = lerp(k, TP(IB, 0.006).rgb * lerp(float3(0.75, 0.80, 0.86), float3(0.9, 0.82, 0.74), VG), Icy); { float3 e = TP(DB, 0.004).rgb; e = lerp(dot(e, float3(0.3, 0.59, 0.11)).xxx * float3(1.16, 0.99, 0.82), e, 0.42) * 1.06 * float3(0.74, 0.69, 0.66) * 1.25; k = lerp(k, e * lerp(1.1, 0.8, smoothstep(0.35, 0.85, cv)), Soil); } k = lerp(k, lerp(dot(TP(DB, 0.0025).rgb, 0.333).xxx * float3(1.2, 0.98, 0.8), TP(DB, 0.0025).rgb, 0.45) * 1.0, dust * (1 - Soil) * (1 - 0.6 * Icy)); return saturate(lerp(k, float3(0.60, 0.60, 0.63) * (0.8 + 0.3 * o.b), ice));", ins, F3)
     n = g.custom(MAIN + """
 #define U2(v) (v.xy * 2 - 1)
 #define TRN(X, k) (float3(0, U2(X.Sample(SS, float2(WP.y, -WP.z) * k)) * float2(1, -1)) * an.x + float3(U2(X.Sample(SS, float2(WP.x, -WP.z) * k)) * float2(1, -1), 0).xzy * an.y + float3(U2(X.Sample(SS, WP.xy * k)), 0) * an.z)
@@ -256,7 +257,7 @@ float3 d = lerp(TRN(RN, 0.0075) * 0.55 + TRN(RN, 0.0021) * 0.35 + TRN(RN, 0.031)
     wpo = g.custom("float2 wu = (IP.xy - Org.xy) / Size + 0.5; if (any(wu < 0.003) || any(wu > 0.997)) return 0; float2 wt = wu - 0.5 + OrgF.xy; return float3(0, 0, min(0.0, DMap.SampleLevel(DMapSampler, wt, 0).r) * 0.9);", [("IP", ip), ("Org", g.vec("Org", (0, 0, 0, 0))), ("OrgF", g.vec("OrgF", (0, 0, 0, 0))), ("Size", g.sc("Size", 6000.0)), ("DMap", g.tex("DMap", "/Game/Earth/Tex/RT_Heave", LIN))], F3)
     g.done([(wpo, MP.MP_WORLD_POSITION_OFFSET), (c, MP.MP_BASE_COLOR), (n, MP.MP_NORMAL), (r, MP.MP_ROUGHNESS), (ao, MP.MP_AMBIENT_OCCLUSION), (mk, MP.MP_OPACITY_MASK), (g.node(E.MaterialExpressionConstant, r=0.3), MP.MP_SPECULAR)])
 rock = g.m
-g = G("M_MARS_Dust_v2")      # a cloud of dust: soft, torn, thicker below; bright when the sun is behind it
+g = G("M_MARS_Dust_v3")      # a cloud of dust: soft, torn, thicker below; bright when the sun is behind it
 if g.new:
     for k, v in (("blend_mode", E.BlendMode.BLEND_TRANSLUCENT), ("shading_model", E.MaterialShadingModel.MSM_UNLIT), ("two_sided", True), ("used_with_instanced_static_meshes", True)):
         g.m.set_editor_property(k, v)
@@ -264,7 +265,7 @@ if g.new:
     al, sp = g.node(E.MaterialExpressionPerInstanceCustomData, data_index=0), g.node(E.MaterialExpressionPerInstanceCustomData, data_index=1)
     nt = g.tex("N", "/Game/Earth/Tex/T_ES_ground_broken_height", MASK)
     SH = "float2 c = UV - 0.5; float r = length(c) * 2; float a = N.Sample(NSampler, UV * 0.40 + frac(Seed * 0.37) + T * 0.012).r, b = N.Sample(NSampler, UV * 1.1 + frac(Seed * 0.71) - T * 0.03).r, d = N.Sample(NSampler, UV * 3.1 + frac(Seed * 0.13)).r; float body = saturate(1.15 - r - (0.55 - a) * 1.3 - (0.5 - b) * 0.55); float den = smoothstep(0.0, 0.75, body) * saturate(1 - r) * (0.75 + 0.5 * d); "
-    o = g.custom(SH + "return saturate(A * den * 1.15);", [("UV", uv), ("N", nt), ("A", al), ("Seed", sp), ("T", t)], F1)
+    o = g.custom(SH + "return saturate(A * den * den * 1.5);", [("UV", uv), ("N", nt), ("A", al), ("Seed", sp), ("T", t)], F1)
     c = g.custom(SH + "float3 v = normalize(WP - Cam); float m = dot(v, normalize(SunD.xyz)); float hg = 0.20 + 0.80 * pow(saturate(m * 0.5 + 0.5), 3) + 1.7 * pow(saturate(m), 10); float3 dust = float3(0.52, 0.34, 0.22); float thick = saturate(den * A * 2.0); return dust * (Air.rgb * 1.1 + float3(1.15, 0.98, 0.78) * Sun * hg * lerp(1.0, 0.62, thick) * lerp(0.8, 1.15, b));", [("UV", uv), ("N", nt), ("A", al), ("Seed", sp), ("T", t), ("WP", wp), ("Cam", cam), ("SunD", g.vec("SunD", (0.5, 0.2, 0.7, 0))), ("Air", g.vec("Air", (0.3, 0.2, 0.13, 0))), ("Sun", g.sc("Sun", 1))], F3)
     df = g.node(E.MaterialExpressionDepthFade, fade_distance_default=60.0); MEL.connect_material_expressions(o, "", df, "Opacity")
     g.done([(c, MP.MP_EMISSIVE_COLOR), (df, MP.MP_OPACITY)])

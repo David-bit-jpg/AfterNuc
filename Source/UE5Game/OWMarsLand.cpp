@@ -205,7 +205,7 @@ void AOWMarsLand::BeginPlay()
 {
 	Super::BeginPlay();
 	if (!FMarsLand::Get().bOk) return;
-	Ground = UMaterialInstanceDynamic::Create(LMat(TEXT("M_MARS_Ground_v32")), this);
+	Ground = UMaterialInstanceDynamic::Create(LMat(TEXT("M_MARS_Ground_v33")), this);
 	Root = MakeUnique<FLandTile>(); Root->Size = ROOT;
 	// what lies about: see Tools/mars_rocks.py
 	auto Kind = [&](const FString& M)
@@ -501,12 +501,13 @@ void AOWMarsLand::Sky(float Dt, float Day, bool bUnder)
 	const FLinearColor Noon(0.40f, 0.295f, 0.195f), Dusk(0.15f, 0.12f, 0.115f), Dark(0.004f, 0.004f, 0.005f);
 	Fog = FMath::Lerp(Dark, FMath::Lerp(Dusk, Noon, FMath::SmoothStep(0.05f, 0.40f, El)), FMath::SmoothStep(-0.12f, 0.06f, El));
 	FogThick = FMath::Lerp(0.0007f, 0.07f, DustIn * DustIn);
-	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+	if (!bSky) { for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It) if (UDirectionalLightComponent* D = Cast<UDirectionalLightComponent>(It->GetLightComponent())) Suns.Add(D); for (TObjectIterator<USkyAtmosphereComponent> It; It; ++It) if (It->GetWorld() == GetWorld()) Airs.Add(*It); }
+	for (auto& Dw : Suns)
 	{
-		UDirectionalLightComponent* D = Cast<UDirectionalLightComponent>(It->GetLightComponent()); if (!D) continue;
+		UDirectionalLightComponent* D = Dw.Get(); if (!D) continue;
 		D->SetWorldRotation((-SunD).Rotation());
 		D->SetLightColor(FMath::Lerp(FLinearColor(1.f, 0.80f, 0.64f), FLinearColor(1.f, 0.93f, 0.83f), FMath::SmoothStep(0.f, 0.35f, El)));
-		if (!bSky) { D->LightSourceAngle = 0.35f; D->DynamicShadowDistanceMovableLight = 400000.f; D->bCastCloudShadows = false; D->MarkRenderStateDirty(); }
+		if (!bSky) { D->LightSourceAngle = 0.35f; D->DynamicShadowDistanceMovableLight = 400000.f; D->bCastCloudShadows = false; D->ContactShadowLength = 0.035f; D->bEnableLightShaftBloom = true; D->BloomScale = 0.12f; D->BloomThreshold = 0.02f; D->BloomTint = FColor(255, 214, 160); D->MarkRenderStateDirty(); }
 	}
 	if (!bSky)
 	{
@@ -524,8 +525,8 @@ void AOWMarsLand::Sky(float Dt, float Day, bool bUnder)
 		}
 		for (TObjectIterator<UVolumetricCloudComponent> It; It; ++It) if (It->GetWorld() == GetWorld()) It->SetVisibility(false);
 	}
-	for (TObjectIterator<USkyAtmosphereComponent> It; It; ++It) if (It->GetWorld() == GetWorld()) It->SetMieScatteringScale(FMath::Lerp(0.020f, 0.13f, DustIn));
-	if (!Post) for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) { Post = *It; Bias0 = Post->Settings.AutoExposureBias; FPostProcessSettings& Q = Post->Settings; Q.bOverride_Sharpen = true; Q.Sharpen = 0.f; Q.FilmGrainIntensity = 0.03f; Q.MotionBlurAmount = 0.f; }
+	if (FMath::Abs(DustIn - DustTold) > 0.01f) { DustTold = DustIn; for (auto& A : Airs) if (A.IsValid()) A->SetMieScatteringScale(FMath::Lerp(0.020f, 0.13f, DustIn)); }
+	if (!Post) for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) { Post = *It; Bias0 = Post->Settings.AutoExposureBias; FPostProcessSettings& Q = Post->Settings; Q.bOverride_Sharpen = true; Q.Sharpen = 0.f; Q.FilmGrainIntensity = 0.03f; Q.bOverride_ColorContrast = true; Q.ColorContrast = FVector4(1.07, 1.06, 1.05, 1); Q.bOverride_ColorGain = true; Q.ColorGain = FVector4(1.03, 1.0, 0.96, 1); Q.bOverride_BloomIntensity = true; Q.BloomIntensity = 0.5f; Q.bOverride_AmbientOcclusionIntensity = true; Q.AmbientOcclusionIntensity = 0.7f; Q.MotionBlurAmount = 0.f; }
 	// the eye opens as it grows dark
 	if (Post) Post->Settings.AutoExposureBias = Bias0 + (bUnder ? 0.f : 2.6f * (1.f - FMath::SmoothStep(-0.14f, 0.22f, El)) + 0.9f * DustIn);
 	const float Night = (1.f - FMath::SmoothStep(-0.16f, -0.02f, El)) * (1.f - 0.9f * DustIn) * (bUnder ? 0.f : 1.f);

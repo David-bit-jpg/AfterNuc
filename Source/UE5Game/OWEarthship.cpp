@@ -223,6 +223,21 @@ void AOWEarthship::Move(float Dt)
 	const bool bEmerge = !bSoil && bWas && bTailIn && R.Pitch > 2.f;
 	if (bEmerge) bSoil = true;
 	const FVector NoseP = T.TransformPosition(FVector(760, 0, 200)); const bool bNoseIn = World->Solid(NoseP);
+	if (ShedT > 0.f)
+	{
+		ShedT -= Dt; const float K = FMath::Clamp(ShedT / 3.2f, 0.f, 1.f);
+		for (int32 n = FMath::RoundToInt(K * 3.f + FMath::FRand()); n > 0; --n)
+		{
+			const float X = FMath::FRandRange(-650.f, 700.f), A = FMath::FRandRange(-1.2f, 1.2f); const FVector P = T.TransformPosition(FVector(X, FMath::Sin(A) * 225.f, Mid + FMath::Cos(A) * 215.f));
+			if (!World->Solid(P)) World->Dust(P, T.GetUnitAxis(EAxis::Y) * FMath::Sin(A) * 60.f + FVector(0, 0, -140.f), FMath::FRandRange(60.f, 130.f), 0.30f * K);
+		}
+		for (int32 i = 0, n = 0; i < Dirt.Num() && n < (FMath::FRand() < K * 0.7f ? 1 : 0); ++i) if (Dirt[i].Life <= 0.f)
+		{
+			++n; FClod& D = Dirt[i]; const float X = FMath::FRandRange(-600.f, 650.f), A = FMath::FRandRange(-1.3f, 1.3f);
+			D.P = T.TransformPosition(FVector(X, FMath::Sin(A) * 230.f, Mid + FMath::Cos(A) * 220.f)); D.V = T.GetUnitAxis(EAxis::Y) * FMath::Sin(A) * 90.f + T.GetUnitAxis(EAxis::X) * Speed * 50.f;
+			D.Size = FMath::Lerp(0.05f, 0.4f, FMath::Pow(FMath::FRand(), 3.f)); D.Life = FMath::FRandRange(15.f, 40.f); D.R = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0); D.W = FRotator(FMath::FRandRange(-200.f, 200.f), FMath::FRandRange(-200.f, 200.f), 0);
+		}
+	}
 	const bool bBroke = bNoseWas != bNoseIn; bNoseWas = bNoseIn;
 	if (bBroke && FMath::Abs(AOWEarthWorld::H(NoseP.X, NoseP.Y) - NoseP.Z) < 500.f) { const FVector Np = NoseP; World->Breach(FVector(Np.X, Np.Y, AOWEarthWorld::H(Np.X, Np.Y)), 270.f, bSoil ? 55.f : 45.f);
 		for (int32 i = 0, n = 0; i < Dirt.Num() && n < 220; ++i) if (Dirt[i].Life <= 0.f)
@@ -233,7 +248,11 @@ void AOWEarthship::Move(float Dt)
 			D.Size = FMath::Lerp(0.06f, 0.9f, FMath::Pow(FMath::FRand(), 4.f)); D.Life = FMath::FRandRange(20.f, 60.f);
 			D.R = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0); D.W = FRotator(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f));
 		}
-		for (int32 i = 0; i < 26; ++i) { const float A = FMath::FRand() * 2 * PI; World->Dust(FVector(Np.X, Np.Y, G + 30) + FVector(FMath::Cos(A), FMath::Sin(A), 0) * FMath::FRandRange(0.f, 260.f), FVector(FMath::Cos(A) * 160.f, FMath::Sin(A) * 160.f, FMath::FRandRange(60.f, 260.f)), FMath::FRandRange(120.f, 300.f), 0.4f); }
+		// a ring of dust running out along the ground, a column thrown up the way it is going, and a haze that hangs
+		for (int32 i = 0; i < 44; ++i) { const float A = 2 * PI * i / 44 + FMath::FRandRange(-0.1f, 0.1f), Sp = FMath::FRandRange(260.f, 620.f); World->Dust(FVector(Np.X, Np.Y, G + 25) + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 120.f, FVector(FMath::Cos(A) * Sp, FMath::Sin(A) * Sp, FMath::FRandRange(10.f, 70.f)), FMath::FRandRange(140.f, 300.f), 0.36f); }
+		for (int32 i = 0; i < 18; ++i) World->Dust(FVector(Np.X, Np.Y, G + 40) + FMath::VRand() * 120.f, T.GetUnitAxis(EAxis::X) * FMath::FRandRange(80.f, 380.f) + FVector(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(220.f, 560.f)), FMath::FRandRange(160.f, 360.f), 0.42f);
+		for (int32 i = 0; i < 10; ++i) World->Dust(FVector(Np.X, Np.Y, G + 120) + FMath::VRand() * 260.f, FVector(FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(-30.f, 30.f), 25.f), FMath::FRandRange(380.f, 620.f), 0.16f);
+		ShedT = 3.2f;
 		Jolt = FMath::Max(Jolt, 0.5f); }
 	Depth = (G - C.Z) / 100.f;
 	Power = FMath::FInterpTo(Power, Helm.X, Dt, 1.6f);

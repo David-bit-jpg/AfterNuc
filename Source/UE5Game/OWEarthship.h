@@ -260,6 +260,7 @@ private:
 	TWeakObjectPtr<AOWEarthWorld> World;
 	float BootD = 0.f, BootS = 1.f;
 	bool bNoseWas = false;
+	float ShedT = 0.f;
 	friend class AOWEarthshipHUD;
 	UPROPERTY(Transient) TObjectPtr<class AOWMars> Mars;   // the whole planet, on M
 	FOWDrillSynth Synth;

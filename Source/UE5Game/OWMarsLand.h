@@ -113,6 +113,9 @@ private:
 	struct FDevil { FVector P = FVector::ZeroVector; FVector2D V = FVector2D::ZeroVector; float Life = 0.f, Max = 1.f, R = 300.f, H = 4000.f, Due = 0.f; };
 	FDevil Devil[3];
 	bool bSky = false, bMore = false, bOnce = false;
+	TArray<TWeakObjectPtr<class UDirectionalLightComponent>> Suns;
+	TArray<TWeakObjectPtr<class USkyAtmosphereComponent>> Airs;
+	float DustTold = -1.f;
 	FVector ToldAt = FVector(1e9), ToldFocus = FVector(1e9);
 	FVector2D ToldOrg = FVector2D(1e9, 1e9);
 	float SlowT = 0.f;

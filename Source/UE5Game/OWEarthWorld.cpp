@@ -228,7 +228,7 @@ void AOWEarthWorld::BuildGround()
 		M->CreateMeshSection_LinearColor(0, V, T, Nn, UV, C, Tg, false);
 		M->SetBoundsScale(40000.f / Half[k]);
 		M->SetCastShadow(false);      // none of the sheets: a shadow that one sheet throws and the next does not is a ring round the ship      // only the finest sheet throws shadows of its own: the rest is too far for them to be seen, and costs as much again
-		UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mars/Mat/M_MARS_Ground_v32.M_MARS_Ground_v32")), this);
+		UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mars/Mat/M_MARS_Ground_v33.M_MARS_Ground_v33")), this);
 		D->SetScalarParameterValue(TEXT("Patch"), k + 1.f); D->SetScalarParameterValue(TEXT("Size"), Size()); D->SetScalarParameterValue(TEXT("Edge"), Half[k]); D->SetScalarParameterValue(TEXT("Hole"), k ? Half[k - 1] : 0.f); D->SetScalarParameterValue(TEXT("Next"), k < 2 ? Step[k + 1] : 50.f); D->SetScalarParameterValue(TEXT("Stp"), Step[k]);
 		D->SetTextureParameterValue(TEXT("HMap"), HTex); D->SetTextureParameterValue(TEXT("DMap"), DTex);
 		D->SetTextureParameterValue(TEXT("PCol"), PCol); D->SetTextureParameterValue(TEXT("PNrm"), PNrm);
@@ -634,10 +634,10 @@ void AOWEarthWorld::BeginPlay()
 		}
 	BuildWarren();
 	Wires();
-	PuffPool = Pool(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")), (DustM = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mars/Mat/M_MARS_Dust_v2.M_MARS_Dust_v2")), this)));
+	PuffPool = Pool(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")), (DustM = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mars/Mat/M_MARS_Dust_v3.M_MARS_Dust_v3")), this)));
 	PuffPool->NumCustomDataFloats = 2;
 	PuffPool->SetCastShadow(false);
-	Puffs.SetNum(420);
+	Puffs.SetNum(700);
 	{ TArray<FTransform> X; X.Init(GoneE, Puffs.Num()); PuffPool->AddInstances(X, false, true); }
 	for (int32 k = 0; k < 2; ++k)
 	{
@@ -925,6 +925,7 @@ void AOWEarthWorld::TickWorld(float Dt, const FVector& Eye, bool bUnder)
 		It->GetComponent()->SetFogInscatteringColor(FMath::Lerp(FLinearColor(0.004f, 0.0026f, 0.0015f), Land ? Land->Fog : FLinearColor(0.30f, 0.27f, 0.23f), Day));
 		It->GetComponent()->SetFogDensity(FMath::Lerp(0.05f, Land ? Land->FogThick : 0.014f, Day));
 		It->GetComponent()->SetFogHeightFalloff(Land ? FMath::Lerp(0.06f, 0.0045f, Day) : 0.06f);
+		if (Land) { It->GetComponent()->SetDirectionalInscatteringColor(FLinearColor(1.f, 0.78f, 0.52f) * (0.55f * Day * Land->SunUp)); It->GetComponent()->SetDirectionalInscatteringExponent(6.f); It->GetComponent()->SetDirectionalInscatteringStartDistance(3000.f); }
 		It->SetActorLocation(FVector(0, 0, FMath::Lerp(Eye.Z, double(H(Eye.X, Eye.Y)), double(Day))));
 	}
 }
