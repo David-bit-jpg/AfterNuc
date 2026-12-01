@@ -1,5 +1,6 @@
 #include "OWDrillRig.h"
 #include "OWUnderground.h"
+#include "OWFreeSpot.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -89,13 +90,20 @@ FVector AOWDrillRig::ExitLocation()
 {
 	const FVector P = GetActorLocation() - GetActorForwardVector() * (HalfLen + 70.f);
 	if (Under.IsValid() && Layer > 0) Under->OpenDisc(Layer, P, 90.f);
-	return P + FVector(0, 0, 100.f);
+	// Behind the rig, or the nearest clear spot if a fence, wall or car is there.
+	FVector Out = P + FVector(0, 0, 100.f);
+	OWFreeSpot::Find(GetWorld(), Out, FQuat::Identity, FCollisionShape::MakeCapsule(32.f, 90.f), this, 600.f, Out);
+	return Out;
 }
 
 bool AOWDrillRig::Descend()
 {
 	if (!Under.IsValid() || Layer >= Under->NumLayers) return false;
-	const FVector To = Under->ToLayer(GetActorLocation(), Layer, Layer + 1);
+	FVector To = Under->ToLayer(GetActorLocation(), Layer, Layer + 1);
+	// Keep the whole rig inside the layer's border.
+	const FVector O = Under->LayerOrigin(Layer + 1);
+	To.X = FMath::Clamp(To.X, O.X + 280.f, O.X + Under->Size.X * 100.f - 280.f);
+	To.Y = FMath::Clamp(To.Y, O.Y + 280.f, O.Y + Under->Size.Y * 100.f - 280.f);
 	Under->MarkShaft(Layer, GetActorLocation());
 	Under->OpenDisc(Layer + 1, To, 260.f);
 	Under->MarkShaft(Layer + 1, To);
@@ -110,8 +118,14 @@ bool AOWDrillRig::Ascend()
 	if (!Under.IsValid() || Layer <= 0) return false;
 	const FVector To = Under->ToLayer(GetActorLocation(), Layer, Layer - 1);
 	Under->MarkShaft(Layer, GetActorLocation());
+	// Surfacing: only where the whole rig fits (the nearest clear place, never inside a fence or a house wall).
+	FVector Clear = To + FVector(0, 0, 130.f);
+	if (Layer == 1)
+	{
+		if (!OWFreeSpot::Find(GetWorld(), Clear, GetActorQuat(), FCollisionShape::MakeBox(FVector(HalfLen + 10.f, HalfWid + 10.f, 100.f)), this, 1500.f, Clear)) return false;
+	}
 	if (Layer - 1 > 0) { Under->OpenDisc(Layer - 1, To, 260.f); Under->MarkShaft(Layer - 1, To); }
-	SetActorLocation(FVector(To.X, To.Y, 0.f));
+	SetActorLocation(FVector(Clear.X, Clear.Y, 0.f));
 	Layer--;
 	Speed = 0.f;
 	return true;
@@ -122,23 +136,38 @@ void AOWDrillRig::Drive(float Dt)
 	const float Throttle = Driver.IsValid() ? (DebugThrottle != 0.f ? DebugThrottle : InThrottle) : 0.f;
 	const float Steer = Driver.IsValid() ? InSteer : 0.f;
 	// Tracked: turns in place too.
-	const FRotator Rot = GetActorRotation() + FRotator(0.f, Steer * TurnRate * Dt, 0.f);
+	FRotator Rot = GetActorRotation() + FRotator(0.f, Steer * TurnRate * Dt, 0.f);
 	const float Target = Throttle * MaxSpeed * (bDrilling ? 0.25f : 1.f);
 	Speed = FMath::FInterpConstantTo(Speed, Target, Dt, 600.f);
 	bDrilling = false;
+	TMap<FString, int32> Gains;
+	// Turning never swings the hull into something solid; underground the hull grinds the rock away instead (slower),
+	// so the rig can always turn round in its own tunnel.
+	const FVector HullUp(0, 0, 130.f);
+	const FCollisionShape Hull = FCollisionShape::MakeBox(FVector(HalfLen, HalfWid, 100.f));
+	if (Steer != 0.f && GetWorld()->OverlapAnyTestByObjectType(GetActorLocation() + HullUp, Rot.Quaternion(), FCollisionObjectQueryParams(ECC_WorldStatic), Hull))
+	{
+		if (Under.IsValid() && Layer > 0) bDrilling = Under->Dig(Layer, GetActorLocation(), FVector2D(HalfLen + 35.f, HalfWid + 35.f), Rot.Yaw, DrillPower * Dt, Gains);
+		Rot = GetActorRotation();
+	}
 	SetActorRotation(Rot);
+	auto Collect = [&]()
+	{
+		for (const TPair<FString, int32>& G : Gains)
+		{
+			if (G.Key != TEXT("Stone") || FMath::FRand() < 0.25f) { Cargo.FindOrAdd(G.Key) += G.Value; LastGain = FString::Printf(TEXT("+%d %s"), G.Value, *G.Key); LastGainTime = GetWorld()->GetTimeSeconds(); }
+		}
+		Gains.Reset();
+	};
+	Collect();
 	if (FMath::IsNearlyZero(Speed, 1.f) && FMath::IsNearlyZero(Throttle)) return;
 	const FVector From = GetActorLocation(), To = From + Rot.Vector() * Speed * Dt;
 	// Drill: anything solid in front of the head while pushing forward gets ground down.
 	if (Throttle > 0.f && Under.IsValid() && Layer > 0)
 	{
-		TMap<FString, int32> Gains;
 		const FVector Head = From + Rot.Vector() * (HalfLen + 45.f);
-		bDrilling = Under->Dig(Layer, Head, FVector2D(55.f, HalfWid + 5.f), Rot.Yaw, DrillPower * Dt, Gains);
-		for (const TPair<FString, int32>& G : Gains)
-		{
-			if (G.Key != TEXT("Stone") || FMath::FRand() < 0.25f) { Cargo.FindOrAdd(G.Key) += G.Value; LastGain = FString::Printf(TEXT("+%d %s"), G.Value, *G.Key); LastGainTime = GetWorld()->GetTimeSeconds(); }
-		}
+		bDrilling |= Under->Dig(Layer, Head, FVector2D(55.f, HalfWid + 5.f), Rot.Yaw, DrillPower * Dt, Gains);
+		Collect();
 	}
 	// Move unless static scenery (rock, town walls, cars) is in the way; the sweep starts 30 cm up (above floors).
 	const FVector Up(0, 0, 130.f);

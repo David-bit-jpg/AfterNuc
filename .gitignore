@@ -23,3 +23,8 @@ Plugins/*/Intermediate/
 # Python caches
 __pycache__/
 *.pyc
+
+# Rebuilt by Tools/mars_*.py and Tools/earthship_*.py (large)
+Art/Mars/
+Art/Earthship/export/
+Data/*.bin

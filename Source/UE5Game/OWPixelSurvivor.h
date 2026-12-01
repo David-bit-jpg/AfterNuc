@@ -14,6 +14,7 @@ class UCameraComponent;
 class AOWPixelTown;
 class AOWPixelRover;
 class AOWDrillRig;
+class AOWMole;
 
 UCLASS()
 class UE5GAME_API AOWPixelSurvivor : public ACharacter
@@ -60,6 +61,8 @@ private:
 	TWeakObjectPtr<AOWPixelTown> Town;
 	TWeakObjectPtr<AOWPixelRover> Rover;
 	TWeakObjectPtr<AOWDrillRig> Rig;
+	TWeakObjectPtr<AOWMole> Mole;
+	float SideBlend = 0.f, MoleWidth = 2400.f;   // 0 = top-down, 1 = the side view in soil
 	bool bFUsed = false;
 	bool DrillInput(APlayerController* PC, bool& bDriving);   // returns true if it used F this frame
 	void RoverInput(APlayerController* PC, float DeltaSeconds, bool& bDriving);

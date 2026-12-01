@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "doc": "design/gdd/burrowing.md",
+  "layers": [
+    { "name": "Topsoil", "bottom_m": 15, "unit_weight_kn_m3": 16.5, "cohesion_kpa": 5, "friction_deg": 30, "sensitivity": 2.0, "specific_energy_mj_m3": 0.6, "viscosity_kpa_s_m": 15 },
+    { "name": "Clay", "bottom_m": 55, "unit_weight_kn_m3": 18.5, "cohesion_kpa": 25, "friction_deg": 20, "sensitivity": 3.0, "specific_energy_mj_m3": 1.0, "viscosity_kpa_s_m": 30 },
+    { "name": "Gravel", "bottom_m": 100, "unit_weight_kn_m3": 20.0, "cohesion_kpa": 0, "friction_deg": 35, "sensitivity": 1.6, "specific_energy_mj_m3": 1.6, "viscosity_kpa_s_m": 20 },
+    { "name": "Weathered rock", "bottom_m": 400, "unit_weight_kn_m3": 22.0, "cohesion_kpa": 80, "friction_deg": 38, "sensitivity": 2.5, "specific_energy_mj_m3": 3.0, "viscosity_kpa_s_m": 40 }
+  ],
+  "machine": { "engine_mw": 40, "drill_mw": 40, "efficiency": 0.6, "spin_up_s": 1.5, "drag_coefficient": 1.0, "side_pressure_ratio": 0.5, "boulder_specific_energy_mj_m3": 25 }
+}

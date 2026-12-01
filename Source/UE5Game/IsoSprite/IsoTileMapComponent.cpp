@@ -94,6 +94,7 @@ void UIsoTileMapComponent::Build()
 	Colliders->SetVisibility(false);
 	Colliders->SetHiddenInGame(true);
 	Colliders->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Colliders->SetCollisionObjectType(ECC_WorldStatic);   // vehicles sweep against static scenery only
 	Colliders->SetCollisionResponseToAllChannels(ECR_Block);
 	Colliders->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 	Colliders->SetupAttachment(this);

@@ -127,3 +127,38 @@ Map->Build();
 - 钻地车 `AOWDrillRig`（地面马路上 (5150,650)）：履带式，F 上下车；W/S 前后（顶着石头就是在钻，越硬越慢、车速降到 1/4），A/D 原地转；C 钻竖井下一层、X 往上一层（第 1 层往上回地面）。两层都留下竖井口标记。挖到的东西进货舱（废铁、同位素、水晶、钢筋，石头 1/4 概率）。左上角显示所在层、深度、货舱、操作。
 - 材质：`Tools/pixel_rock.py`（导入 rock/deeprock/ore/radrock/crystal 等方块，建 `MI_PxR_*`）；方块配方在 `build_tiles.py` 末尾 `ROCKS`。
 - 还没做：地面上的竖井出入口和地面城镇的对应关系（现在随处可以钻上下）、资源用途、车辆改装、怪、聚落里的人和交易。
+
+## 模块化载具（侧视，当前主线）
+
+- 地图 `/Game/Pixel3D/Maps/Rig_World`，用 `Tools/rig_level.py` 重建（土层材质先跑一次 `Tools/pixel_soil.py`）。
+- `OWRig.h/.cpp`：格子载具。没有写死的车型，重量、重心、浮力、动力、推力、抓地都由部件算出来。
+  加新部件：`ERigPart` 加一项，`Parts` 表加一行，`AddMesh` 画外观；要出力的在 `Step` 里写它在各介质中的力。
+- `OWRigWorld.h/.cpp`：地形线、湖、土层、石头、矿、虫子。土是介质，钻过不留通道。
+- 设计存在 `Saved/rig_design.txt`（每行：部件 x y 朝向）。
+- 操作：Tab 改装；改装时左键放、右键拆、R 转向、1–4 载入示例。
+  驾驶时 A/D、W/S、Q/E 倾斜，左键开火，空格声呐，Backspace 回起点。
+- 旧原型（剖面鼹鼠车 `OWMole`/`OWSoil`、分层钻地车、漫游车）代码保留，不再继续。
+
+## 第一人称移动的家（当前主线，11-30 起）
+
+- 地图 `/Game/Pixel3D/Maps/Home_World`，用 `Tools/home_level.py` 重建。
+- 设定与公式 `design/gdd/burrowing.md`，数值 `Data/burrow_soil.json`，代码 `OWSoilPhysics.h`，测试 `UE5Game.Burrowing.Formulas`（编辑器控制台 `Automation RunTests UE5Game.Burrowing`）。
+- `OWHome.*`：家（房间格子、墙/窗/舱门、外挂、家具、驾驶、声呐桌）和第一人称玩家。车内的人在家的坐标系里走动。
+- `OWHomeWorld.*`：土、空洞、石头、矿、地面。窗外的土是贴着车壳、按世界坐标投影的一层，车动它就流过去。
+- 设计存在 `Saved/home_design.txt`，删掉就回到默认的家。
+
+### 俯视版（11-30 下午起，当前主线）
+
+`OWHome` / `OWHomeWorld` 改成俯视第三人称，地图仍是 `Home_World`。土按“屋顶”处理：`PlaneZ`（车地板上 45 厘米）以上全部切掉，
+车停在一个坑里（`Shell`），四周是水平切面（`Level`），空洞就是切面上的洞。`Tools/xray_materials.py` 生成土和透视材质：
+线框/点不做深度测试，按装了透视玻璃的方向（`PaneOn`）开扇区，车和人写 custom depth 防止被盖住。
+搭建关着（`bAllowBuild`）；开局自带前窗透视玻璃，正式玩法是要自己做（`OWHome::BeginPlay` 里那行 `XRay.Add(0)`）。
+
+## 土船 Earthship（11-30 下午起，当前主线；像素风、俯视版停用）
+
+- 地图 `/Game/Earth/Maps/Earth_World`。模型全部用 Blender 脚本生成，不用外部素材：
+  `Tools/earthship_concept.py`（船 + 概念图）、`earthship_export.py`（拆部件、驾驶舱、烘焙、导出）、`earth_rocks.py`（土块石头根）、
+  `earth_ground.py`（翻土/沙地贴图）→ `Art/Earthship/export|ground` → 编辑器里跑 `Tools/earthship_import.py`（导入 + 材质 + 建图）。
+- `OWEarthWorld.*`：沙漠、拱起的土（`RT_Heave` 贴图驱动顶点）、土层包络（`M_ES_Shell`，跟着船走，不留通道）、空洞、触须回波。
+- `OWEarthship.*`：接入鼹鼠大脑的直接操控，第一人称默认，V 看外面；划土动作在 `Hands()`，土力学仍用 `OWSoilPhysics.h`。
+- 改材质时把 `M_ES_*_vN` 的版本号加一（脚本和 C++ 两处），不要原地重建。

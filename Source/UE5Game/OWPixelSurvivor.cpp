@@ -2,6 +2,9 @@
 #include "OWPixelTown.h"
 #include "OWPixelRover.h"
 #include "OWDrillRig.h"
+#include "OWFreeSpot.h"
+#include "OWMole.h"
+#include "TimerManager.h"
 #include "Engine/Engine.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -59,9 +62,20 @@ void AOWPixelSurvivor::BeginPlay()
 	for (TActorIterator<AOWPixelTown> It(GetWorld()); It; ++It) { Town = *It; break; }
 	for (TActorIterator<AOWPixelRover> It(GetWorld()); It; ++It) { Rover = *It; break; }
 	for (TActorIterator<AOWDrillRig> It(GetWorld()); It; ++It) { Rig = *It; break; }
+	for (TActorIterator<AOWMole> It(GetWorld()); It; ++It) { Mole = *It; break; }
 	SmoothYaw = CameraYaw;
 	SmoothPitch = CameraPitch;
 	ApplyPixelSettings();
+	// Once the town is built: if the start point is inside a fence / wall / car, step to the nearest clear spot.
+	FTimerHandle H;
+	GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		FVector P = GetActorLocation();
+		if (Mole.IsValid() && Mole->AtBase()) P = Mole->BaseStart();   // the game starts in the station
+		P.Z = FMath::Max(P.Z, 100.f);
+		if (OWFreeSpot::Find(GetWorld(), P, FQuat::Identity, FCollisionShape::MakeCapsule(32.f, 90.f), this, 800.f, P))
+			SetActorLocation(P, false, nullptr, ETeleportType::TeleportPhysics);
+	}), 0.2f, false);
 }
 
 void AOWPixelSurvivor::ApplyPixelSettings()
@@ -71,6 +85,7 @@ void AOWPixelSurvivor::ApplyPixelSettings()
 	auto Cmd = [this](const FString& C) { UKismetSystemLibrary::ExecuteConsoleCommand(this, C, nullptr); };
 	Cmd(FString::Printf(TEXT("r.ScreenPercentage %.3f"), 100.f / N));
 	Cmd(TEXT("r.AntiAliasingMethod 0"));
+	Cmd(TEXT("r.Ortho.AllowNearPlaneCorrection 0"));   // or the engine clips away the whole soil slice (black screen)
 	Cmd(TEXT("r.Upscale.Quality 0"));
 	Cmd(TEXT("r.MotionBlurQuality 0"));
 	Cmd(TEXT("r.DefaultFeature.MotionBlur 0"));
@@ -116,6 +131,7 @@ void AOWPixelSurvivor::Tick(float DeltaSeconds)
 		if (PC->IsInputKeyDown(EKeys::A)) In -= Rt;
 		GetCharacterMovement()->MaxWalkSpeed = PC->IsInputKeyDown(EKeys::LeftShift) ? RunSpeed : WalkSpeed;
 		bool bDriving = false;
+		if (Mole.IsValid()) bDriving = Mole->PlayerTick(this, PC, DeltaSeconds);
 		bFUsed = DrillInput(PC, bDriving);
 		if (!bDriving) RoverInput(PC, DeltaSeconds, bDriving);
 		if (!bDriving && !In.IsNearlyZero()) AddMovementInput(In.GetSafeNormal());
@@ -123,9 +139,22 @@ void AOWPixelSurvivor::Tick(float DeltaSeconds)
 	// Ease the camera toward the target yaw so turns feel smooth even with keyboard steps.
 	SmoothYaw += FMath::FindDeltaAngleDegrees(SmoothYaw, CameraYaw) * (1.f - FMath::Exp(-14.f * DeltaSeconds));
 	SmoothPitch += (CameraPitch - SmoothPitch) * (1.f - FMath::Exp(-14.f * DeltaSeconds));
-	Arm->SetWorldRotation(FRotator(SmoothPitch, SmoothYaw, 0.f));
-	Camera->SetOrthoWidth(ViewWidth);
-	if (Town.IsValid()) Town->UpdateView3D(GetActorLocation() - FVector(0, 0, 90.f), Camera->GetForwardVector(), GetActorRotation().Yaw, DeltaSeconds);
+	// Into the soil the camera swings down to a side view of the slice; the near clip plane cuts away everything in
+	// front of it (ground, houses), so the earth is seen in section.
+	const bool bSide = Mole.IsValid() && Mole->SideView();
+	SideBlend = FMath::FInterpConstantTo(SideBlend, bSide ? 1.f : 0.f, DeltaSeconds, 0.8f);
+	const bool bBaseView = Mole.IsValid() && Mole->AtBase();
+	if (bBaseView) SideBlend = 0.f;
+	const float S = FMath::SmoothStep(0.f, 1.f, SideBlend);
+	const bool bMoleCam = Mole.IsValid() && Mole->HasCrew();
+	MoleWidth = FMath::FInterpTo(MoleWidth, (bMoleCam && Mole->AtHelm() ? 3700.f : 1900.f) / FMath::Max(1, Zoom), DeltaSeconds, 3.f);
+	Arm->SetWorldRotation(FRotator(FMath::Lerp(SmoothPitch, -6.f, S), SmoothYaw + FMath::FindDeltaAngleDegrees(SmoothYaw, -90.f) * S, 0.f));
+	Arm->TargetOffset = bMoleCam ? Mole->GetActorLocation() - GetActorLocation() : FVector::ZeroVector;
+	// (done by moving the camera right up to the slice: an ortho image does not change with distance)
+	Arm->TargetArmLength = S > 0.97f ? 260.f : 4000.f;
+	Camera->SetOrthoNearClipPlane(S > 0.97f ? -300.f : 10.f);
+	Camera->SetOrthoWidth(FMath::Lerp(bMoleCam ? FMath::Max(ViewWidth, 2600.f) : ViewWidth, MoleWidth, S));
+	if (Town.IsValid() && !bBaseView) Town->UpdateView3D(GetActorLocation() - FVector(0, 0, 90.f), Camera->GetForwardVector(), GetActorRotation().Yaw, DeltaSeconds);
 }
 
 bool AOWPixelSurvivor::DrillInput(APlayerController* PC, bool& bDriving)

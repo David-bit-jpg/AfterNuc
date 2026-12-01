@@ -8,7 +8,7 @@ public class UE5Game : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		bUseUnity = false;   // older files reuse helper names in anonymous namespaces; unity batching would collide them
 		PublicIncludePaths.Add(ModuleDirectory);
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Slate", "SlateCore", "UMG", "Json", "JsonUtilities" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Slate", "SlateCore", "UMG", "Json", "JsonUtilities", "ProceduralMeshComponent" });
 
 		// FastNoise2 (D:\GameDev\repos\FastNoise2, built as a static library) drives the world generator's noise.
 		// Its headers use dynamic_cast, so this module needs RTTI.
